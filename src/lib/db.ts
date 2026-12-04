@@ -71,6 +71,24 @@ export type FilaProducto = {
   variantes?: FilaVariante[]; // tallas y colores (si la consulta las trae)
 };
 
+// Fase 33: historial de stock (lo escriben los triggers de la base)
+export type FilaMovimiento = {
+  id: number;
+  tienda_id: string;
+  producto_id: string | null;
+  variante_id: string | null;
+  producto: string;
+  variante: string | null;
+  antes: number | null;
+  despues: number | null;
+  cambio: number;
+  motivo: "pedido" | "cancelado" | "cancelado_solo" | "reabierto" | "pagado" | "ajuste";
+  pedido: string | null;
+  usuario: string | null;
+  usuario_nombre: string | null;
+  creado: string;
+};
+
 export type FilaVariante = {
   id: string;
   producto_id: string;

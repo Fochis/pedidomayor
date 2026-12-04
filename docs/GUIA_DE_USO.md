@@ -43,7 +43,9 @@ Tu cliente elegirá talla y color en el catálogo. El precio por mayor cuenta **
 
 Consejos:
 - Usa los botones **−** y **+** de la lista para corregir el stock rápido (en productos con tallas y colores, el stock se corrige en **Editar**) (o escribe el número y presiona Enter).
-- Filtra por **Stock bajo** o **Agotados** para saber qué reponer.
+- En productos con tallas y colores, toca **Por talla y color** en la lista para corregir cada una con **−** y **+** sin abrir Editar.
+- Filtra por **Stock bajo** o **Agotados** para saber qué reponer. En el **Inicio**, el recuadro **Para reponer** también avisa las tallas o colores agotados.
+- **📜 Historial:** cada cambio de stock (pedido, cancelación o ajuste a mano, y quién lo hizo) de los últimos 180 días. Toca un producto para ver solo el suyo.
 - **Ocultar** saca el producto del catálogo sin borrarlo.
 
 ## 5. Compartir tu catálogo

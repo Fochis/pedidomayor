@@ -27,6 +27,7 @@ Navegador ──► Next.js (Vercel) ──► Supabase
 | `/panel` | Con sesión | Resumen (dashboard). Si el usuario no tiene tienda, muestra el formulario para crearla |
 | `/panel/pedidos` | Con sesión | Lista y estados de pedidos |
 | `/panel/productos` | Con sesión | Productos y stock |
+| `/panel/productos/historial` | Con sesión | Historial de movimientos de stock (fase 33) |
 | `/panel/diseno` | Con sesión | Colores del catálogo (plantillas por rubro y colores a mano) |
 | `/panel/perfil` | Con sesión | Datos del negocio y de la cuenta |
 

@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PLANES, planDe } from "@/lib/planes";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
-import { aProducto, type FilaProducto, type FilaTienda } from "@/lib/db";
+import { aProducto, type FilaProducto, type FilaTienda, type FilaVariante } from "@/lib/db";
 import { nombreVariante, soles } from "@/lib/pedido";
 import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
 import { numero, solesCorto } from "@/lib/formato";
@@ -258,6 +258,13 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     refrescarCatalogo();
   }
 
+  async function ajustarStockVariante(v: FilaVariante, nuevo: number) {
+    const { error } = await supabase.from("variantes").update({ stock: Math.max(0, nuevo) }).eq("id", v.id);
+    if (error) return mostrar("No se pudo cambiar el stock");
+    router.refresh();
+    refrescarCatalogo();
+  }
+
   async function cambiarVisible(p: FilaProducto) {
     const { error } = await supabase.from("productos").update({ activo: !p.activo }).eq("id", p.id);
     if (!error) {
@@ -293,6 +300,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
           <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Productos y stock</h1>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link href="/panel/productos/historial" className="btn-secundario">📜 Historial</Link>
           <ExportarInventario productos={productos} tienda={tienda.nombre} />
           <button className="btn-principal" onClick={nuevoProducto}>+ Agregar producto</button>
         </div>
@@ -404,7 +412,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
                       )}
                     </td>
                     <td className="lg:px-4 lg:py-3">
-                      <ControlStock fila={fila} alCambiar={(n) => ajustarStock(fila, n)} />
+                      <ControlStock fila={fila} alCambiar={(n) => ajustarStock(fila, n)} alCambiarVariante={ajustarStockVariante} />
                     </td>
                     <td className="col-span-2 lg:px-4 lg:py-3">
                       <div className="flex gap-2 lg:justify-end">
@@ -517,16 +525,38 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
 }
 
 // Ajuste rápido de stock (+/−) sin abrir el formulario
-function ControlStock({ fila, alCambiar }: { fila: FilaProducto; alCambiar: (n: number) => void }) {
+function ControlStock({ fila, alCambiar, alCambiarVariante }: {
+  fila: FilaProducto;
+  alCambiar: (n: number) => void;
+  alCambiarVariante: (v: FilaVariante, n: number) => void;
+}) {
   const [valor, setValor] = useState(fila.stock === null ? "" : String(fila.stock));
   useEffect(() => setValor(fila.stock === null ? "" : String(fila.stock)), [fila.stock]);
 
   if (fila.variantes?.length) {
+    const vs = [...fila.variantes].sort((a, b) => a.orden - b.orden);
+    const agotadas = vs.filter((v) => v.stock === 0).length;
     return (
-      <div className="flex flex-wrap items-center gap-2">
-        <EtiquetaStock p={fila} />
-        <span className="text-xs text-suave">por talla y color (en Editar)</span>
-      </div>
+      <details className="group">
+        <summary className="flex cursor-pointer flex-wrap items-center gap-2">
+          <EtiquetaStock p={fila} />
+          <span className="text-xs font-semibold text-mag">
+            Por talla y color{agotadas > 0 && <span className="text-mag-oscuro"> · {agotadas} agotada{agotadas > 1 ? "s" : ""}</span>}
+          </span>
+        </summary>
+        <ul className="mt-2 space-y-1">
+          {vs.map((v) => (
+            <li key={v.id} className="flex items-center justify-between gap-2">
+              <span className={`min-w-0 truncate text-sm ${v.stock === 0 ? "font-semibold text-mag-oscuro" : ""}`}>{nombreVariante(v)}</span>
+              {v.stock === null ? (
+                <button className="text-xs font-semibold text-mag" onClick={() => alCambiarVariante(v, 0)}>Controlar stock</button>
+              ) : (
+                <NumeroStock valor={v.stock} etiqueta={`Stock de ${fila.nombre}, ${nombreVariante(v)}`} alCambiar={(n) => alCambiarVariante(v, n)} />
+              )}
+            </li>
+          ))}
+        </ul>
+      </details>
     );
   }
   if (fila.stock === null) {
@@ -748,6 +778,32 @@ function EditorEscalas({ borrador, setBorrador, bloqueado }: { borrador: Borrado
       {borrador.escalas.length < MAX_ESCALAS && (
         <button type="button" className="text-sm font-semibold text-mag" onClick={agregar}>+ Agregar otro precio por mayor</button>
       )}
+    </div>
+  );
+}
+
+// − / número / + para el stock de una talla o color
+function NumeroStock({ valor, etiqueta, alCambiar }: { valor: number; etiqueta: string; alCambiar: (n: number) => void }) {
+  const [texto, setTexto] = useState(String(valor));
+  useEffect(() => setTexto(String(valor)), [valor]);
+  const guardar = () => {
+    const n = Math.max(0, Math.round(Number(texto || 0)));
+    if (n !== valor) alCambiar(n);
+    else setTexto(String(valor));
+  };
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      <button className="btn-cant h-8 w-8" aria-label={`Quitar una unidad: ${etiqueta}`} disabled={valor === 0} onClick={() => alCambiar(valor - 1)}>−</button>
+      <input
+        className="h-8 w-14 rounded-lg border border-linea text-center text-sm font-semibold"
+        inputMode="numeric"
+        aria-label={etiqueta}
+        value={texto}
+        onChange={(e) => setTexto(e.target.value.replace(/\D/g, ""))}
+        onBlur={guardar}
+        onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
+      />
+      <button className="btn-cant h-8 w-8" aria-label={`Sumar una unidad: ${etiqueta}`} onClick={() => alCambiar(valor + 1)}>+</button>
     </div>
   );
 }

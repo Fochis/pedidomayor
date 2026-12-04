@@ -2,6 +2,7 @@ import Link from "next/link";
 import InstalarApp from "@/components/InstalarApp";
 import { ES_VENTA, type FilaPedido, type FilaProducto, type FilaTienda } from "@/lib/db";
 import { diaClave, hace, numero, solesCorto } from "@/lib/formato";
+import { nombreVariante } from "@/lib/pedido";
 import { EtiquetaEstado, EtiquetaStock, nivelStock } from "./etiquetas";
 import TarjetaLink from "./TarjetaLink";
 
@@ -59,6 +60,10 @@ export default function VistaResumen({ tienda, pedidos, productos, miNombre }: P
   const alertas = productos
     .filter((p) => p.activo && (nivelStock(p) === "agotado" || nivelStock(p) === "bajo"))
     .sort((a, b) => a.stock! - b.stock!);
+  // Tallas o colores agotados en productos que todavía tienen stock (el total no lo muestra)
+  const tallasAgotadas = productos
+    .filter((p) => p.activo && nivelStock(p) !== "agotado")
+    .flatMap((p) => (p.variantes ?? []).filter((v) => v.stock === 0).map((v) => ({ id: v.id, texto: `${p.nombre} · ${nombreVariante(v)}` })));
 
   const nombre = miNombre.trim().split(" ")[0];
   const fmtDia = (k: string) => new Date(`${k}T12:00:00`).toLocaleDateString("es-PE", { day: "numeric", month: "short" });
@@ -223,9 +228,9 @@ export default function VistaResumen({ tienda, pedidos, productos, miNombre }: P
               </div>
             </dl>
             <h3 className="mt-4 text-sm font-bold">
-              {alertas.length ? `Para reponer (${alertas.length})` : "Stock en orden"}
+              {alertas.length + tallasAgotadas.length ? `Para reponer (${alertas.length + tallasAgotadas.length})` : "Stock en orden"}
             </h3>
-            {alertas.length === 0 ? (
+            {alertas.length + tallasAgotadas.length === 0 ? (
               <p className="mt-1 text-sm text-suave">{conStock.length ? "Ningún producto está por agotarse. ✅" : "Agrega las unidades de cada producto para ver alertas de stock."}</p>
             ) : (
               <ul className="mt-2 space-y-2">
@@ -235,6 +240,15 @@ export default function VistaResumen({ tienda, pedidos, productos, miNombre }: P
                     <EtiquetaStock p={p} />
                   </li>
                 ))}
+                {tallasAgotadas.slice(0, Math.max(0, 8 - alertas.length)).map((v) => (
+                  <li key={v.id} className="flex items-center justify-between gap-3 text-sm">
+                    <span className="min-w-0 truncate">{v.texto}</span>
+                    <span className="whitespace-nowrap rounded-full bg-mag px-2 py-0.5 text-xs font-bold text-white">Talla agotada</span>
+                  </li>
+                ))}
+                {alertas.length + tallasAgotadas.length > 8 && (
+                  <li className="text-xs text-suave">y {alertas.length + tallasAgotadas.length - 8} más en <Link href="/panel/productos" className="font-semibold text-mag">Productos</Link></li>
+                )}
               </ul>
             )}
           </section>

@@ -199,6 +199,12 @@
 - La página para subir el comprobante explica cuando el pedido fue cancelado.
 - `supabase/pruebas.sql`: 8 comprobaciones nuevas.
 
+## Fase 33 — Historial de stock y stock por talla más rápido
+- **📜 Historial de stock** (`/panel/productos/historial`): cada cambio queda anotado con el motivo (pedido, cancelado, cancelado solo, reabierto, ajuste a mano), el código del pedido y quién lo hizo. Lo escribe la base (`supabase/fase33.sql`); el equipo solo lo lee. Se guarda 180 días.
+- En **Productos**, los productos con tallas y colores se corrigen con **− / +** por talla, sin abrir Editar.
+- En el **Inicio**, **Para reponer** también muestra las tallas o colores agotados (antes solo el total del producto).
+- `supabase/pruebas.sql`: 5 comprobaciones nuevas.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 32.
+-- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 33.
 
 do $$
 declare
@@ -491,6 +491,60 @@ begin
     if e = 'bloqueadobloqueadobloqueado' then ok := ok + 1; else fallas := fallas || E'\n- la tarea o la marca se pueden usar desde la app: ' || e; end if;
     if exists (select 1 from cron.job where jobname = 'pedidomayor-cancelar-sin-pago' and active) then ok := ok + 1;
     else fallas := fallas || E'\n- la tarea de cada hora no está programada'; end if;
+  end;
+
+  -- ===== Historial de movimientos de stock (fase 33) =====
+  declare pa uuid; pv uuid; va uuid; cli jsonb; s int; r text;
+  begin
+    update public.tiendas set avisar_pedidos = false where id = t;
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor, stock)
+      values (t, 'Prueba fase 33', 'Prueba', 10, 8, 3, 10) returning id into pa;
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor)
+      values (t, 'Prueba fase 33 tallas', 'Prueba', 10, 8, 3) returning id into pv;
+    insert into public.variantes (producto_id, talla, stock) values (pv, 'M', 5) returning id into va;
+    select jsonb_build_object('nombre', 'Cliente Prueba', 'ciudad', 'Lima',
+             'agencia', coalesce(agencias[1], 'Otra agencia'), 'pago', coalesce(pagos[1], 'Yape'))
+      into cli from public.tiendas where id = t;
+
+    -- Ajuste a mano del dueño, pedido, cancelación y ajuste de una talla
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    execute 'set local role authenticated';
+    update public.productos set stock = 12 where id = pa;
+    execute 'reset role';
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    perform public.registrar_pedido('textil', 'PRUEBA33A', jsonb_build_array(
+      jsonb_build_object('producto_id', pa, 'cantidad', 3),
+      jsonb_build_object('producto_id', pv, 'variante_id', va, 'cantidad', 2)), cli || '{"celular":"999999331"}');
+    execute 'reset role';
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    execute 'set local role authenticated';
+    update public.pedidos set estado = 'cancelado' where tienda_id = t and codigo = 'PRUEBA33A';
+    update public.variantes set stock = 9 where id = va;
+    select string_agg(concat_ws(':', coalesce(variante, '-'), motivo, cambio, coalesce(pedido, '-'), (usuario = o)::text), ' ' order by id) into r
+      from public.stock_movimientos where producto_id in (pa, pv);
+    begin insert into public.stock_movimientos (tienda_id, producto, cambio, motivo) values (t, 'x', 1, 'ajuste'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    begin delete from public.stock_movimientos where tienda_id = t; get diagnostics s = row_count; e := e || s::text; exception when others then e := e || 'bloqueado'; end;
+    execute 'reset role';
+    if r = '-:ajuste:2:-:true -:pedido:-3:PRUEBA33A M:pedido:-2:PRUEBA33A -:cancelado:3:PRUEBA33A:true M:cancelado:2:PRUEBA33A:true M:ajuste:4:-:true' then ok := ok + 1;
+    else fallas := fallas || E'\n- historial de stock incompleto: ' || coalesce(r, 'vacío'); end if;
+    if e in ('bloqueado0', 'bloqueadobloqueado') then ok := ok + 1; else fallas := fallas || E'\n- el dueño escribe o borra el historial: ' || e; end if;
+
+    -- Solo lo ve el equipo de la tienda
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    begin select count(*) into s from public.stock_movimientos; e := s::text; exception when others then e := '0'; end;
+    execute 'reset role';
+    if e = '0' then ok := ok + 1; else fallas := fallas || E'\n- visitante ve el historial de stock'; end if;
+    declare g uuid := gen_random_uuid(); begin
+      perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+      execute 'set local role authenticated';
+      select count(*) into s from public.stock_movimientos;
+      execute 'reset role';
+      if s = 0 then ok := ok + 1; else fallas := fallas || E'\n- otra cuenta ve el historial de stock'; end if;
+    end;
+    if exists (select 1 from cron.job where jobname = 'pedidomayor-limpiar-movimientos' and active) then ok := ok + 1;
+    else fallas := fallas || E'\n- la limpieza del historial no está programada'; end if;
   end;
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====

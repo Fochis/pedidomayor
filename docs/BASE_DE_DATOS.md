@@ -20,6 +20,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 16 | `supabase/fase20.sql` | `mi_invitacion()`: el panel muestra la invitación de ayudante pendiente según el correo de la cuenta, desde cualquier equipo |
 | 17 | `supabase/fase21.sql` | `perfiles` con `dni` y `celular` (validados); `mi_equipo()`: el dueño ve nombre, DNI, correo y celular de sus ayudantes |
 | 18 | `supabase/fase22.sql` | `tiendas`: `horario_semana` (7 días, validado con `pm_horario_valido`), `tipo_local` (virtual/fisica), `referencia`, `ubicacion_lat`/`ubicacion_lng` (dentro del Perú) |
+| 29 | `supabase/fase33.sql` | Historial de stock: tabla `stock_movimientos` (solo lectura para el equipo de la tienda; la escriben los triggers `productos_anotar_stock` y `variantes_anotar_stock` → `pm_anotar_stock()`); el motivo llega por la variable de transacción `pm.motivo` desde `registrar_pedido` y `pedidos_ajustar_stock`; tarea diaria `pedidomayor-limpiar-movimientos` (180 días) |
 | 28 | `supabase/fase32.sql` | Pedidos sin pagar se cancelan solos: columnas `tiendas.cancelar_sin_pago_dias` (1 a 30, por defecto 3, `null` = nunca) y `pedidos.cancelado_solo`; función interna `pm_cancelar_sin_pago()` (nadie la llama desde la app); extensión `pg_cron` con la tarea `pedidomayor-cancelar-sin-pago` cada hora (minuto 15); `pedidos_ajustar_stock` quita la marca al reabrir |
 | 27 | `supabase/fase31.sql` | Stock apartado al pedir: `registrar_pedido` descuenta el stock en el momento (con `for update` para que dos pedidos a la vez no tomen las mismas unidades), guarda el pedido con `stock_descontado = true`, anota `pidio` en las líneas que no alcanzaron y no aparta dos veces el mismo código; `pedidos_ajustar_stock` aparta en cualquier estado menos `cancelado` y no deja reabrir si ya no alcanza |
 | 26 | `supabase/fase30.sql` | Verificación en dos pasos (TOTP de Supabase): `pm_uid()` devuelve el usuario solo si su sesión es `aal2` o no tiene factor verificado; 17 funciones y 4 reglas usan `pm_uid()` en vez de `auth.uid()`; `pm_aal_ok()` (¿falta el código?); `pm_es_admin()` exige `aal2`; `pm_estado_admin()` (`no` / `sin_mfa` / `verificar` / `ok`); regla de lectura "fotos: ver las de mi equipo" (sin ella Supabase no borraba las fotos) |
@@ -156,6 +157,11 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 - Corre **cada hora, al minuto 15**, dentro de la base (no depende de Vercel).
 - Cancela los pedidos `nuevo` **sin comprobante** cuya tienda tiene `cancelar_sin_pago_dias` y que tienen más de esos días. Los marca `cancelado_solo = true`; el trigger `pedidos_stock` devuelve su stock.
 - Ver o pausar la tarea: Supabase → **Integrations → Cron** (o `select * from cron.job;` y `select * from cron.job_run_details order by start_time desc limit 20;`).
+
+### Historial de stock (fase 33) → `stock_movimientos`
+- Cada cambio de `stock` en `productos` (sin tallas) o en `variantes` deja una fila: producto, talla/color, antes, después, cambio, motivo (`pedido`, `cancelado`, `cancelado_solo`, `reabierto`, `pagado`, `ajuste`), código del pedido y quién lo hizo (`usuario`, `usuario_nombre`).
+- En productos con tallas no se anota el total (ya se anota cada talla).
+- Solo `select` para el equipo de la tienda (`pm_es_equipo`); nadie puede insertar, cambiar ni borrar desde la app. Se borra solo a los 180 días (cron diario 4:30 a. m. de Perú).
 
 ### Trigger `pedidos_aviso` → `pedidos_avisar()` (fase 8)
 - Después de insertar un pedido, si la tienda tiene `avisar_pedidos`, envía un correo al dueño (su correo de `auth.users`) con el detalle del pedido, usando `net.http_post` hacia la API de Brevo.

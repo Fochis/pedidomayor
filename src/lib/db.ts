@@ -20,6 +20,7 @@ export type FilaTienda = {
   color_acento: string | null;
   color_fondo: string | null;
   estilo_cabecera: "solido" | "degradado";
+  avisar_pedidos?: boolean;
 };
 
 export type FilaProducto = {

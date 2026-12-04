@@ -46,6 +46,10 @@
 - El pedido, el mensaje de WhatsApp y el panel muestran la talla y el color; el stock se descuenta y devuelve por variante.
 - Se quitaron permisos de escritura sobrantes de los visitantes en `tiendas` y `productos`.
 
+## Fase 8 — Aviso de pedido nuevo
+- Correo al dueño con el detalle de cada pedido nuevo (Brevo API desde la base de datos con `pg_net`; clave en Supabase Vault) (`fase8.sql`).
+- Interruptor en Perfil para apagar o prender los avisos.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
@@ -54,5 +58,5 @@
 - [ ] Revisión legal de los textos de términos y privacidad.
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.
 - [ ] Exportar pedidos a Excel.
-- [ ] Notificación al dueño cuando llega un pedido nuevo.
+- [x] Notificación al dueño cuando llega un pedido nuevo (fase 8).
 - [ ] Verificación en dos pasos (MFA) para los dueños.

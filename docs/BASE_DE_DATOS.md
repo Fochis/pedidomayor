@@ -12,6 +12,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 4 | `supabase/fase5.sql` | Colores del catálogo de cada tienda |
 | 5 | `supabase/fase6.sql` | Freno a pedidos falsos: tabla `pedidos_limite`, validación de datos y límites en `registrar_pedido`; borra los pedidos de ejemplo `EJ…` |
 | 6 | `supabase/fase7.sql` | Tallas y colores: tabla `variantes` con stock propio, trigger que suma el stock al producto, `registrar_pedido` y descuento de stock por variante; quita permisos de escritura de `anon` en `tiendas` y `productos` |
+| 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -32,6 +33,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | logo_url | text | URL pública en Storage |
 | color_principal, color_acento, color_fondo | text | `#rrggbb` o vacío (= colores de PedidoMayor) |
 | estilo_cabecera | text | `degradado` o `solido` |
+| avisar_pedidos | boolean | `true` = enviar correo al dueño con cada pedido nuevo (fase 8) |
 | creado | timestamptz | |
 
 ### `productos`
@@ -112,6 +114,12 @@ Cada fila es una combinación de talla y/o color de un producto.
 - Al volver a `nuevo` o `cancelado`: **devuelve** las cantidades.
 - Solo afecta productos con stock controlado (`stock is not null`).
 - Si la línea tiene `variante_id`, mueve el stock **de esa variante** (y el trigger `variantes_stock` actualiza el total del producto).
+
+### Trigger `pedidos_aviso` → `pedidos_avisar()` (fase 8)
+- Después de insertar un pedido, si la tienda tiene `avisar_pedidos`, envía un correo al dueño (su correo de `auth.users`) con el detalle del pedido, usando `net.http_post` hacia la API de Brevo.
+- La clave se lee de **Supabase Vault** (`brevo_api_key`); nunca está en el código ni en Vercel. Si falta o Brevo falla, **el pedido se guarda igual** (solo deja un aviso en el registro).
+- Remitente: el correo verificado en Brevo (`floraapaza.contacto@gmail.com`). Brevo gratis permite 300 correos al día en total.
+- Ver envíos: `select status_code, content, created from net._http_response order by created desc limit 10;` (201 = enviado).
 
 ## Consultas útiles
 

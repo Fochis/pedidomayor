@@ -53,7 +53,8 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 4. Cuando lo despaches: **Marcar como enviado**. Cuando llegue: **Marcar como entregado**.
 5. **Escribir al cliente** abre WhatsApp con un mensaje listo según el estado (pago recibido, enviado, listo para recoger).
 6. Si el pedido no va, toca **Cancelar** (si ya estaba pagado, el stock regresa). Puedes **Reabrir** un pedido cancelado.
-7. Si un pedido lleva **más de 2 días como Nuevo**, verás el aviso ⏳: escríbele al cliente para confirmar antes de separar la mercadería; si no responde, cancélalo.
+7. Cada pedido nuevo también te llega **por correo** (al correo con el que entras). Si no lo quieres, apágalo en **Perfil → Tu cuenta → Avisarme por correo**. La primera vez revisa la carpeta de spam y márcalo como “No es spam”.
+8. Si un pedido lleva **más de 2 días como Nuevo**, verás el aviso ⏳: escríbele al cliente para confirmar antes de separar la mercadería; si no responde, cancélalo.
 
 > Para evitar pedidos falsos, un mismo celular puede enviar como máximo 5 pedidos por hora a tu tienda.
 

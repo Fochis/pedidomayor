@@ -36,6 +36,8 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
 
   const [duenio, setDuenio] = useState(miNombre);
   const [guardandoNombre, setGuardandoNombre] = useState(false);
+  const [avisar, setAvisar] = useState(tienda.avisar_pedidos !== false);
+  const [guardandoAviso, setGuardandoAviso] = useState(false);
 
   useEffect(() => {
     if (!logo) return setVistaLogo(null);
@@ -113,6 +115,19 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
     if (!confirm("¿Cerrar tu sesión en todos los equipos (incluido este)?")) return;
     await supabase.auth.signOut({ scope: "global" });
     window.location.href = "/entrar";
+  }
+
+  async function cambiarAviso(valor: boolean) {
+    setAvisar(valor);
+    setGuardandoAviso(true);
+    const { error } = await supabase.from("tiendas").update({ avisar_pedidos: valor }).eq("id", tienda.id);
+    setGuardandoAviso(false);
+    if (error) {
+      setAvisar(!valor);
+      return mostrar("No se pudo guardar el aviso");
+    }
+    mostrar(valor ? "Te avisaremos por correo ✅" : "Avisos por correo apagados");
+    router.refresh();
   }
 
   async function guardarNombre(e: React.FormEvent) {
@@ -270,6 +285,13 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
               <p className="font-semibold text-suave">Correo para entrar</p>
               <p className="break-all">{correo}</p>
             </div>
+            <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-linea p-3">
+              <input type="checkbox" className="mt-1 h-5 w-5 accent-mag" checked={avisar} disabled={guardandoAviso} onChange={(e) => cambiarAviso(e.target.checked)} />
+              <span>
+                <span className="block font-semibold">Avisarme por correo cuando llegue un pedido</span>
+                <span className="block text-xs text-suave">Te enviamos el detalle del pedido a tu correo para entrar. Revisa también la carpeta de spam la primera vez.</span>
+              </span>
+            </label>
             <details className="rounded-xl border border-linea p-3">
               <summary className="cursor-pointer font-semibold">Cambiar contraseña</summary>
               <div className="mt-3">

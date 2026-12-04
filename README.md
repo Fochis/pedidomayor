@@ -23,6 +23,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 
 **Para el dueño (panel `/panel`)**
 - **Resumen:** ventas de 30 días con comparación vs. el mes anterior, pedidos por atender, ticket promedio, unidades vendidas, gráfico de ventas por día, productos más vendidos, ciudades de los clientes, últimos pedidos y alertas de stock.
+- **Aviso por correo** con el detalle de cada pedido nuevo (se puede apagar en Perfil).
 - **Pedidos:** filtro por estado, búsqueda, detalle, cambio de estado (Nuevo → Pagado → Enviado → Entregado / Cancelado) y botón para escribir al cliente por WhatsApp.
 - **Productos y stock:** alta/edición con foto, precios, stock, tallas y colores, y aviso de stock mínimo; ajuste rápido ±; filtros por stock bajo, agotados u ocultos; valor del inventario.
 - **Diseño:** 12 plantillas de colores por rubro (ropa, calzado, abarrotes, ferretería, belleza, juguetes, tecnología…), colores a mano con revisión de legibilidad y vista previa en vivo.

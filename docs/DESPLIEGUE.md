@@ -79,3 +79,10 @@ El correo de Supabase por defecto **solo llega a miembros del equipo** y tiene u
 - **Vercel: “The commit author doesn't have access to this team”:** en el plan Hobby, Vercel solo acepta publicar commits cuyo autor (el correo de `git config user.email`) sea el dueño de la cuenta de Vercel. Solución: agregar y verificar ese correo en Vercel → Account Settings → Emails, o usar en Git el mismo correo de la cuenta de Vercel.
 - **`fetch failed` / `UNABLE_TO_VERIFY_LEAF_SIGNATURE` en local:** algunos entornos interceptan HTTPS. Ejecuta `npm run dev` desde una terminal normal.
 - **Errores de tipos en `.next/types` después de borrar una página:** borra la carpeta `.next/types` y vuelve a compilar.
+
+## 8. Aviso de pedido nuevo por correo (Brevo API)
+**Estado: activado (4/12/2026).**
+1. Correr `supabase/fase8.sql`.
+2. En Brevo → **SMTP y API → Claves API → Generar**: nombre `pedidomayor-avisos`, *Sin vencimiento*, acceso **Restringido** con solo **Emails transaccionales: Todos**. (Caduca si pasan 90 días sin pedidos.)
+3. En Supabase → **Integrations → Vault → Add new secret**: nombre `brevo_api_key`, valor = la clave.
+4. Si la clave se cambia o caduca, se edita el secreto en Vault; no hay que tocar el código.

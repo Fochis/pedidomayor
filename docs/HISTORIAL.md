@@ -42,7 +42,7 @@
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
-- [ ] Agregar el secreto `SUPABASE_DB_URL` para las copias semanales.
+- [x] Agregar el secreto `SUPABASE_DB_URL` para las copias semanales (primera copia OK el 3/12/2026).
 - [x] Correo de contacto en `src/lib/legal.ts`.
 - [ ] Revisión legal de los textos de términos y privacidad.
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.

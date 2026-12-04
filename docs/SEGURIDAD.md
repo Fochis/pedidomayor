@@ -71,6 +71,5 @@ Authentication → Sign In / Providers → Email:
 
 ## Pendiente antes del lanzamiento real
 
-- Agregar el secreto `SUPABASE_DB_URL` en GitHub para las copias semanales.
 - Opcional: verificación en dos pasos (MFA) para los dueños.
 - *Prevent use of leaked passwords* solo está en planes de pago de Supabase (no se usa).

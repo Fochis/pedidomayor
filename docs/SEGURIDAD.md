@@ -59,6 +59,12 @@ Definidas en `next.config.ts`:
 - La clave es **restringida**: solo puede enviar correos transaccionales (no ve contactos ni la cuenta).
 - Los textos del cliente se escapan antes de ponerlos en el HTML del correo.
 
+## Comprobantes de pago (fase 9)
+- Carpeta **privada**: no hay enlace público; el panel usa enlaces firmados que vencen en 10 minutos.
+- Solo se puede subir a pedidos **Nuevos** de los últimos 7 días, con ruta `<id-del-pedido>/<uuid>.jpg`, máximo 3 fotos y 3 MB cada una (la foto se achica en el celular antes de subirla).
+- La página de pago no muestra datos del cliente (solo código, total y forma de pago) y no se indexa en buscadores.
+- Se recuerda al dueño que una captura se puede falsificar: debe confirmar el dinero en su Yape, Plin o banco.
+
 ## Enlaces de correo
 
 `/auth/confirmar` solo redirige a rutas internas simples (`/^\/(?!\/)[\w\-/]*$/`): rechaza `//otro.com`, `/\otro.com`, direcciones completas y parámetros, para que nadie use los enlaces de PedidoMayor para mandar a otra página.

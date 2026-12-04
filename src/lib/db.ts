@@ -76,6 +76,8 @@ export type FilaPedido = {
   ahorro: number | string;
   estado: EstadoPedido;
   creado: string;
+  comprobante?: string | null;
+  comprobante_subido?: string | null;
 };
 
 export const ESTADOS: { valor: EstadoPedido; texto: string; clase: string }[] = [

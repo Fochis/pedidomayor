@@ -7,5 +7,5 @@ export const metadata = { title: "Pedidos · PedidoMayor" };
 export default async function PaginaPedidos() {
   const { supabase, tienda } = await exigirTienda();
   const { data } = await supabase.from("pedidos").select("*").eq("tienda_id", tienda.id).order("creado", { ascending: false }).limit(300).returns<FilaPedido[]>();
-  return <ListaPedidos pedidos={data ?? []} tienda={tienda.nombre} />;
+  return <ListaPedidos pedidos={data ?? []} tienda={tienda.nombre} slug={tienda.slug} />;
 }

@@ -50,6 +50,12 @@
 - Correo al dueño con el detalle de cada pedido nuevo (Brevo API desde la base de datos con `pg_net`; clave en Supabase Vault) (`fase8.sql`).
 - Interruptor en Perfil para apagar o prender los avisos.
 
+## Fase 9 — Comprobante de pago
+- Página `/<tienda>/pago/<codigo>` donde el cliente sube la captura de su Yape, Plin o transferencia (`fase9.sql`).
+- Carpeta privada `comprobantes`: solo el dueño de la tienda puede ver la foto; máximo 3 fotos por pedido, solo pedidos Nuevos de los últimos 7 días.
+- Botón **Subir comprobante** en el catálogo después de enviar el pedido y enlace en el mensaje “Escribir al cliente”.
+- En Pedidos: etiqueta 🧾, aviso y botón **Ver comprobante**; correo al dueño cuando llega un comprobante.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

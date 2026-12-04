@@ -49,12 +49,14 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 ## 6. Recibir y atender pedidos (Pedidos)
 1. El cliente arma su pedido en tu catálogo y lo envía por WhatsApp. El mensaje trae un **código** (ej. `N.° 7KQ2XM`) y sus datos de envío.
 2. El pedido aparece en **Pedidos** con estado **Nuevo** (y un número en el menú).
-3. Cuando el cliente te pague, toca **Marcar como pagado** → **el stock se descuenta solo**.
-4. Cuando lo despaches: **Marcar como enviado**. Cuando llegue: **Marcar como entregado**.
-5. **Escribir al cliente** abre WhatsApp con un mensaje listo según el estado (pago recibido, enviado, listo para recoger).
-6. Si el pedido no va, toca **Cancelar** (si ya estaba pagado, el stock regresa). Puedes **Reabrir** un pedido cancelado.
-7. Cada pedido nuevo también te llega **por correo** (al correo con el que entras). Si no lo quieres, apágalo en **Perfil → Tu cuenta → Avisarme por correo**. La primera vez revisa la carpeta de spam y márcalo como “No es spam”.
-8. Si un pedido lleva **más de 2 días como Nuevo**, verás el aviso ⏳: escríbele al cliente para confirmar antes de separar la mercadería; si no responde, cancélalo.
+3. Tu cliente puede **subir la captura de su pago** (Yape, Plin o transferencia): el catálogo le muestra el botón **Subir comprobante** después de enviar su pedido, y el mensaje de **Escribir al cliente** de un pedido Nuevo incluye el enlace. Cuando lo sube, te llega un correo y el pedido muestra **🧾 Comprobante**; tócalo en **Ver comprobante**.
+   ⚠️ Una captura se puede falsificar: confirma siempre que el dinero llegó a tu Yape, Plin o banco.
+4. Cuando confirmes el pago, toca **Marcar como pagado** → **el stock se descuenta solo**.
+5. Cuando lo despaches: **Marcar como enviado**. Cuando llegue: **Marcar como entregado**.
+6. **Escribir al cliente** abre WhatsApp con un mensaje listo según el estado (pago recibido, enviado, listo para recoger).
+7. Si el pedido no va, toca **Cancelar** (si ya estaba pagado, el stock regresa). Puedes **Reabrir** un pedido cancelado.
+8. Cada pedido nuevo también te llega **por correo** (al correo con el que entras). Si no lo quieres, apágalo en **Perfil → Tu cuenta → Avisarme por correo**. La primera vez revisa la carpeta de spam y márcalo como “No es spam”.
+9. Si un pedido lleva **más de 2 días como Nuevo**, verás el aviso ⏳: escríbele al cliente para confirmar antes de separar la mercadería; si no responde, cancélalo.
 
 > Para evitar pedidos falsos, un mismo celular puede enviar como máximo 5 pedidos por hora a tu tienda.
 

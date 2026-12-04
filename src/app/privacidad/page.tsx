@@ -18,6 +18,7 @@ export default function Privacidad() {
         <li><b>Tu DNI no se guarda</b> en nuestra base de datos: solo viaja dentro del mensaje de WhatsApp que tú envías a la tienda, porque la agencia lo pide para entregarte el paquete.</li>
         <li><b>Para qué:</b> únicamente para que la tienda que elegiste atienda tu pedido (confirmar pago, enviarlo y avisarte).</li>
         <li><b>Quién los ve:</b> solo la tienda a la que le hiciste el pedido. Ninguna otra tienda ni persona puede verlos.</li>
+        <li><b>Comprobante de pago (opcional):</b> si subes la captura de tu pago, se guarda en una carpeta privada que solo puede ver la tienda de tu pedido, para confirmar tu pago.</li>
         <li>Para evitar pedidos falsos guardamos por 24 horas una huella irreversible de la conexión (no la dirección IP) y el celular.</li>
       </ul>
 
@@ -43,7 +44,7 @@ export default function Privacidad() {
 
       <h2>5. Cuánto tiempo</h2>
       <ul>
-        <li>Los pedidos se conservan mientras la tienda tenga su cuenta, para su historial de ventas, salvo que pidas que se borren.</li>
+        <li>Los pedidos (y su comprobante de pago, si lo subiste) se conservan mientras la tienda tenga su cuenta, para su historial de ventas, salvo que pidas que se borren.</li>
         <li>Si un negocio elimina su cuenta, se eliminan también su catálogo y sus pedidos.</li>
       </ul>
 

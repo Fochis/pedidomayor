@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { ESTADOS, type EstadoPedido, type FilaPedido } from "@/lib/db";
@@ -15,18 +15,27 @@ const SIGUIENTE: Partial<Record<EstadoPedido, { estado: EstadoPedido; texto: str
   enviado: { estado: "entregado", texto: "Marcar como entregado" },
 };
 
+const SITIO = "https://pedidomayor.vercel.app";
+
 const MENSAJE: Partial<Record<EstadoPedido, string>> = {
   pagado: "ya recibimos tu pago ✅. Estamos preparando tu paquete.",
   enviado: "tu paquete ya fue enviado 📦. Te avisamos cuando llegue a la agencia.",
   entregado: "tu pedido ya está en la agencia para que lo recojas con tu DNI. ¡Gracias por tu compra! 🙌",
 };
 
-export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[]; tienda: string }) {
+export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaPedido[]; tienda: string; slug: string }) {
   const router = useRouter();
   const [filtro, setFiltro] = useState<EstadoPedido | "todos">("todos");
   const [busqueda, setBusqueda] = useState("");
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [comprobante, setComprobante] = useState<{ codigo: string; url: string } | null>(null);
+  useEffect(() => {
+    if (!comprobante) return;
+    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setComprobante(null);
+    window.addEventListener("keydown", cerrar);
+    return () => window.removeEventListener("keydown", cerrar);
+  }, [comprobante]);
   const { aviso, mostrar } = useAviso();
 
   const cuenta = (e: EstadoPedido) => pedidos.filter((p) => p.estado === e).length;
@@ -47,12 +56,22 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
     router.refresh();
   }
 
+  async function verComprobante(p: FilaPedido) {
+    if (!p.comprobante) return;
+    setOcupado(p.id);
+    const { data } = await crearClienteNavegador().storage.from("comprobantes").createSignedUrl(p.comprobante, 600);
+    setOcupado(null);
+    if (!data?.signedUrl) return mostrar("No se pudo abrir el comprobante");
+    setComprobante({ codigo: p.codigo, url: data.signedUrl });
+  }
+
   function linkCliente(p: FilaPedido) {
     const nombre = p.cliente_nombre.split(" ")[0];
     const extra = MENSAJE[p.estado];
     const texto = extra
       ? `Hola ${nombre}, te escribe ${tienda}. Sobre tu pedido N.° ${p.codigo}: ${extra}`
-      : `Hola ${nombre}, te escribe ${tienda} por tu pedido N.° ${p.codigo} de ${soles(Number(p.total))}.`;
+      : `Hola ${nombre}, te escribe ${tienda} por tu pedido N.° ${p.codigo} de ${soles(Number(p.total))}.` +
+        (p.estado === "nuevo" && !p.comprobante ? ` Cuando pagues, puedes subir la captura de tu pago aquí: ${SITIO}/${slug}/pago/${p.codigo}` : "");
     return `https://wa.me/51${p.cliente_celular.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
   }
 
@@ -109,6 +128,9 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-sm font-bold">#{p.codigo}</span>
                       <EtiquetaEstado estado={p.estado} />
+                      {p.comprobante && (
+                        <span className="rounded-full bg-verde/10 px-2 py-0.5 text-xs font-semibold text-verde">🧾 Comprobante</span>
+                      )}
                     </div>
                     <p className="mt-1 truncate font-semibold">{p.cliente_nombre}</p>
                     <p className="text-sm text-suave">
@@ -150,6 +172,11 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
                   </div>
                 )}
 
+                {p.comprobante && p.estado === "nuevo" && (
+                  <p className="mt-2 rounded-lg bg-verde/10 px-3 py-2 text-xs text-ink" suppressHydrationWarning>
+                    🧾 El cliente subió su comprobante {p.comprobante_subido ? hace(p.comprobante_subido) : ""}. Revisa en tu Yape, Plin o banco que el dinero llegó y márcalo como pagado.
+                  </p>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
                   {sig && (
                     <button className="btn-principal h-10 px-4 text-sm" disabled={ocupado === p.id} onClick={() => cambiar(p, sig.estado)}>
@@ -159,6 +186,11 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
                   <a className="flex h-10 items-center rounded-xl bg-wa px-4 text-sm font-semibold text-white" href={linkCliente(p)} target="_blank" rel="noreferrer">
                     Escribir al cliente
                   </a>
+                  {p.comprobante && (
+                    <button className="btn-secundario h-10 px-4 text-sm" disabled={ocupado === p.id} onClick={() => verComprobante(p)}>
+                      Ver comprobante
+                    </button>
+                  )}
                   {p.estado !== "cancelado" && p.estado !== "entregado" && (
                     <button className="h-10 rounded-xl px-3 text-sm font-semibold text-suave hover:bg-crema" disabled={ocupado === p.id} onClick={() => cambiar(p, "cancelado")}>
                       Cancelar
@@ -174,6 +206,20 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
             );
           })}
         </ul>
+      )}
+      {comprobante && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/70 p-4" role="dialog" aria-modal="true" aria-label={`Comprobante del pedido ${comprobante.codigo}`} onClick={() => setComprobante(null)}>
+          <div className="max-h-full w-full max-w-md overflow-auto rounded-2xl bg-white p-4" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <p className="font-display font-extrabold">Comprobante · #{comprobante.codigo}</p>
+              <button className="h-9 rounded-xl px-3 text-suave hover:bg-crema" onClick={() => setComprobante(null)} aria-label="Cerrar">✕</button>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={comprobante.url} alt={`Comprobante de pago del pedido ${comprobante.codigo}`} className="w-full rounded-xl border border-linea" />
+            <p className="mt-3 text-xs text-suave">Una captura se puede falsificar: confirma siempre que el dinero llegó a tu Yape, Plin o banco antes de enviar.</p>
+            <a href={comprobante.url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-sm font-semibold text-mag">Abrir en grande</a>
+          </div>
+        </div>
       )}
       <Aviso texto={aviso} />
     </div>

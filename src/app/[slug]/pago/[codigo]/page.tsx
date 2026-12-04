@@ -1,0 +1,51 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { obtenerTienda } from "@/lib/obtenerTienda";
+import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { TEMA_BASE, variablesTema } from "@/lib/tema";
+import SubirComprobante, { type PedidoPago } from "./SubirComprobante";
+
+type Props = { params: Promise<{ slug: string; codigo: string }> };
+
+export const metadata: Metadata = { title: "Comprobante de pago · PedidoMayor", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+// Página donde el cliente sube la captura de su pago (Yape, Plin, transferencia)
+export default async function PaginaPago({ params }: Props) {
+  const { slug, codigo } = await params;
+  const tienda = await obtenerTienda(slug);
+  if (!tienda) notFound();
+
+  let pedido: PedidoPago | null = null;
+  if (!tienda.demo && /^[A-Za-z0-9]{6,10}$/.test(codigo)) {
+    const supabase = await crearClienteServidor();
+    const { data } = await supabase.rpc("pedido_para_pago", { p_slug: slug, p_codigo: codigo });
+    pedido = (data as PedidoPago[] | null)?.[0] ?? null;
+  }
+
+  return (
+    <div className="min-h-dvh bg-crema" style={variablesTema(tienda.tema ?? TEMA_BASE)}>
+      <header className={`text-white ${tienda.tema?.cabecera === "solido" ? "bg-mag" : "bg-gradient-to-br from-mag to-mag-oscuro"}`}>
+        <div className="mx-auto max-w-lg px-4 py-5">
+          <Link href={`/${tienda.slug}`} className="text-sm font-semibold text-white/80 hover:text-white">← Volver al catálogo</Link>
+          <h1 className="mt-2 font-display text-2xl font-extrabold">{tienda.nombre}</h1>
+          <p className="text-sm text-white/80">Comprobante de pago</p>
+        </div>
+      </header>
+      <main className="mx-auto max-w-lg px-4 py-6">
+        {pedido ? (
+          <SubirComprobante pedido={pedido} slug={tienda.slug} whatsapp={tienda.demo ? "" : tienda.whatsapp} />
+        ) : (
+          <div className="tarjeta space-y-2 text-center">
+            <p className="text-4xl" aria-hidden="true">🔎</p>
+            <p className="font-semibold">No encontramos el pedido N.° {codigo.toUpperCase().slice(0, 10)}</p>
+            <p className="text-sm text-suave">
+              Revisa el código que aparece en tu mensaje de WhatsApp. Si acabas de enviar tu pedido, espera unos segundos y vuelve a abrir esta página.
+            </p>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

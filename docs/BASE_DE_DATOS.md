@@ -13,6 +13,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 5 | `supabase/fase6.sql` | Freno a pedidos falsos: tabla `pedidos_limite`, validación de datos y límites en `registrar_pedido`; borra los pedidos de ejemplo `EJ…` |
 | 6 | `supabase/fase7.sql` | Tallas y colores: tabla `variantes` con stock propio, trigger que suma el stock al producto, `registrar_pedido` y descuento de stock por variante; quita permisos de escritura de `anon` en `tiendas` y `productos` |
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
+| 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -72,6 +73,8 @@ Cada fila es una combinación de talla y/o color de un producto.
 | unidades, total, ahorro | | calculados por la base de datos |
 | estado | text | `nuevo`, `pagado`, `enviado`, `entregado`, `cancelado` |
 | stock_descontado | boolean | control interno del trigger |
+| comprobante | text | ruta de la captura del pago en la carpeta privada `comprobantes` (fase 9) |
+| comprobante_subido | timestamptz | cuándo la subió el cliente |
 | creado, actualizado | timestamptz | |
 
 ### `perfiles` (privada)
@@ -92,6 +95,10 @@ Cada fila es una combinación de talla y/o color de un producto.
 | perfiles | ❌ nada | leer y editar **solo el suyo** |
 
 **Storage — bucket `fotos`:** público para leer; cada usuario solo puede subir y borrar en su carpeta `fotos/<id-de-usuario>/…`.
+
+**Storage — bucket `comprobantes` (fase 9):** **privado**, máximo 3 MB, solo imágenes. Ruta `<id-del-pedido>/<uuid>.jpg`.
+- Subir (visitante o usuario): solo si el pedido está **Nuevo**, tiene menos de 7 días y menos de 3 fotos (`comprobante_puede_subir`).
+- Ver: solo el dueño de la tienda del pedido (el panel usa enlaces firmados de 10 minutos). Nadie más puede listarlas ni abrirlas.
 
 ## Funciones y trigger
 
@@ -120,6 +127,11 @@ Cada fila es una combinación de talla y/o color de un producto.
 - La clave se lee de **Supabase Vault** (`brevo_api_key`); nunca está en el código ni en Vercel. Si falta o Brevo falla, **el pedido se guarda igual** (solo deja un aviso en el registro).
 - Remitente: el correo verificado en Brevo (`floraapaza.contacto@gmail.com`). Brevo gratis permite 300 correos al día en total.
 - Ver envíos: `select status_code, content, created from net._http_response order by created desc limit 10;` (201 = enviado).
+
+### Comprobante de pago (fase 9)
+- `pedido_para_pago(slug, codigo)`: lo mínimo para la página `/<tienda>/pago/<codigo>` (id, total, unidades, estado, forma de pago y si se puede subir). **No devuelve datos del cliente.**
+- `registrar_comprobante(slug, codigo, ruta)`: después de subir la foto, comprueba que exista y sea de ese pedido, y la anota en `pedidos.comprobante`.
+- Trigger `pedidos_aviso_comprobante`: envía un correo al dueño cuando llega un comprobante (misma clave de Brevo de la fase 8, respeta `avisar_pedidos`).
 
 ## Consultas útiles
 

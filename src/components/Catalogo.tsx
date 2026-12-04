@@ -32,6 +32,19 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
   const [eligiendo, setEligiendo] = useState<string | null>(null); // producto con tallas/colores abierto
   const [codigo, setCodigo] = useState("");
   useEffect(() => setCodigo(nuevoCodigo()), []);
+  // Último pedido enviado desde este equipo: para subir el comprobante de pago después
+  const claveUltimo = `pedidomayor:ultimo:${tienda.slug}`;
+  const [ultimo, setUltimo] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      const u = JSON.parse(localStorage.getItem(claveUltimo) ?? "null");
+      if (u?.codigo && Date.now() - u.fecha < 7 * 86_400_000) setUltimo(u.codigo);
+    } catch {}
+  }, [claveUltimo]);
+  function olvidarUltimo() {
+    setUltimo(null);
+    try { localStorage.removeItem(claveUltimo); } catch {}
+  }
   const [envio, setEnvio] = useState<DatosEnvio>({
     nombre: "", dni: "", celular: "", ciudad: CIUDADES[0], agencia: tienda.agencias[0], pago: tienda.pagos[0],
   });
@@ -114,6 +127,8 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
         p_cliente: { nombre: envio.nombre, celular: envio.celular, ciudad: envio.ciudad, agencia: envio.agencia, pago: envio.pago },
       })
       .then(() => {}, () => {});
+    setUltimo(codigo);
+    try { localStorage.setItem(claveUltimo, JSON.stringify({ codigo, fecha: Date.now() })); } catch {}
     setTimeout(() => setCodigo(nuevoCodigo()), 1500);
   }
   const resumen = (
@@ -178,6 +193,19 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
           </div>
         </div>
       </header>
+
+      {ultimo && !tienda.demo && (
+        <div className="contenedor pt-4">
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-verde/30 bg-white p-3 shadow-sm sm:p-4">
+            <span className="text-2xl" aria-hidden="true">🧾</span>
+            <p className="min-w-0 flex-1 text-sm">
+              <b>Pedido N.° {ultimo}.</b> Cuando pagues, sube la captura de tu pago para que la tienda lo confirme más rápido.
+            </p>
+            <Link href={`/${tienda.slug}/pago/${ultimo}`} className="btn-principal h-10 px-4 text-sm">Subir comprobante</Link>
+            <button onClick={olvidarUltimo} className="h-10 rounded-xl px-2 text-suave hover:bg-crema" aria-label="Ocultar aviso">✕</button>
+          </div>
+        </div>
+      )}
 
       <div className="contenedor lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 2xl:gap-10">
         <div className="min-w-0">

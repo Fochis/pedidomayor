@@ -21,6 +21,8 @@ export type FilaTienda = {
   color_fondo: string | null;
   estilo_cabecera: "solido" | "degradado";
   avisar_pedidos?: boolean;
+  pausada?: boolean; // la pausó el administrador (fase 14)
+  pausada_motivo?: string | null;
 };
 
 export type FilaProducto = {
@@ -121,6 +123,7 @@ export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
   return {
     slug: t.slug,
     nombre: t.nombre,
+    pausada: t.pausada ?? false,
     descripcion: t.descripcion,
     whatsapp: t.whatsapp,
     pagos: t.pagos.length ? t.pagos : ["Yape"],

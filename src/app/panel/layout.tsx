@@ -27,8 +27,9 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
 
   const { count } = await supabase.from("pedidos").select("id", { count: "exact", head: true }).eq("tienda_id", tienda.id).eq("estado", "nuevo");
   const nuevos = count ?? 0;
+  const { data: esAdmin } = await supabase.rpc("pm_es_admin");
   return (
-    <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos}>
+    <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos} esAdmin={esAdmin === true}>
       {children}
     </MarcoPanel>
   );

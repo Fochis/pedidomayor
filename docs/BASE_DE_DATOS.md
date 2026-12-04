@@ -15,6 +15,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
 | 9 | `supabase/fase10.sql` | Número de envío: columnas `pedidos.guia` y `guia_clave`, que el dueño puede editar |
+| 11 | `supabase/fase14.sql` | Panel de administrador: tabla privada `admins`, columnas `tiendas.pausada`, `pausada_motivo`, `pausada_en`, funciones `pm_es_admin`, `admin_tiendas`, `admin_totales`, `admin_pausar_tienda` y triggers `tiendas_pausa` y `pedidos_tienda_activa` |
 | 10 | `supabase/fase13.sql` | Más de un precio por mayor: columna `productos.escalas`, funciones `pm_escalas_validas` y `pm_precio`, y `registrar_pedido` con escalas |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
@@ -138,6 +139,14 @@ Cada fila es una combinación de talla y/o color de un producto.
 - `pedido_para_pago(slug, codigo)`: lo mínimo para la página `/<tienda>/pago/<codigo>` (id, total, unidades, estado, forma de pago y si se puede subir). **No devuelve datos del cliente.**
 - `registrar_comprobante(slug, codigo, ruta)`: después de subir la foto, comprueba que exista y sea de ese pedido, y la anota en `pedidos.comprobante`.
 - Trigger `pedidos_aviso_comprobante`: envía un correo al dueño cuando llega un comprobante (misma clave de Brevo de la fase 8, respeta `avisar_pedidos`).
+
+### Administración (fase 14)
+- `admins` (privada): usuarios administradores. Sin permisos para `anon` ni `authenticated`; se agrega a mano en el SQL Editor:
+  `insert into public.admins (usuario) select id from auth.users where email = 'CORREO' on conflict do nothing;`
+- `pm_es_admin()`: ¿el usuario con sesión es administrador? (solo `authenticated`).
+- `admin_tiendas()` y `admin_totales()`: números por tienda y generales (correo del dueño, productos, pedidos, ventas). **No devuelven datos de los clientes de las tiendas.** Fallan con `sin permiso` si no eres administrador.
+- `admin_pausar_tienda(tienda, pausar, motivo)`: pausa o reactiva. Una tienda pausada no muestra su catálogo y el trigger `pedidos_tienda_activa` rechaza pedidos nuevos (`tienda pausada`).
+- Trigger `tiendas_pausa`: el dueño no puede cambiar `pausada`, `pausada_motivo` ni `pausada_en` (al crear una tienda quedan en falso/vacío).
 
 ## Consultas útiles
 

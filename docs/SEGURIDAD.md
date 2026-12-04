@@ -65,6 +65,11 @@ Definidas en `next.config.ts`:
 - La página de pago no muestra datos del cliente (solo código, total y forma de pago) y no se indexa en buscadores.
 - Se recuerda al dueño que una captura se puede falsificar: debe confirmar el dinero en su Yape, Plin o banco.
 
+## Administración (fase 14)
+- La página `/admin` solo existe para los usuarios de la tabla privada `admins`; para el resto responde 404.
+- El administrador ve números por tienda y el correo del dueño, nunca los datos de los clientes de cada tienda.
+- Solo el administrador puede pausar o reactivar una tienda (la base de datos lo impide aunque el dueño lo intente directo).
+
 ## Enlaces de correo
 
 `/auth/confirmar` solo redirige a rutas internas simples (`/^\/(?!\/)[\w\-/]*$/`): rechaza `//otro.com`, `/\otro.com`, direcciones completas y parámetros, para que nadie use los enlaces de PedidoMayor para mandar a otra página.

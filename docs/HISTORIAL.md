@@ -77,6 +77,11 @@
 - Catálogo: escalas en la tarjeta y en el selector de tallas, aviso “faltan N para S/ X” y etiqueta “hasta −X%”.
 - Panel: editor “Más precios por mayor” en Productos, escalas en la lista y columna en el Excel de inventario.
 
+## Fase 14 — Panel de administrador
+- Página `/admin` (solo administradores, tabla privada `admins`): totales de cuentas, tiendas, pedidos y ventas; lista de tiendas con búsqueda, filtros, orden y Excel.
+- Pausar y reactivar tiendas con motivo: el catálogo deja de mostrarse, la base de datos rechaza pedidos nuevos y el dueño ve un aviso en su panel.
+- Enlace “Administración” en el panel para los administradores.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

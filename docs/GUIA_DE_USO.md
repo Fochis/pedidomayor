@@ -94,6 +94,9 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
 - Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 
+## Si tu tienda aparece pausada
+Verás un aviso en tu panel con el motivo. Mientras esté pausada tu catálogo no se muestra y no llegan pedidos nuevos, pero tus productos y pedidos siguen guardados. Escríbenos al correo del aviso para revisarlo.
+
 ## Preguntas frecuentes
 - **¿Se guarda el DNI de mis clientes?** No. Solo te llega en el mensaje de WhatsApp.
 - **¿Puedo usarlo desde el celular?** Sí, el panel está pensado para celular; el menú está abajo.

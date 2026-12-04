@@ -40,6 +40,7 @@ export type Tienda = {
   horario?: string;
   tema?: Tema; // colores elegidos por el negocio
   demo?: boolean; // tienda de demostración: el pedido no llega a ninguna tienda real
+  pausada?: boolean; // pausada por el administrador: no muestra el catálogo
 };
 
 export const CIUDADES = [

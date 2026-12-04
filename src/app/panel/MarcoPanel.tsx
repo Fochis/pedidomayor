@@ -1,11 +1,13 @@
+import Link from "next/link";
 import Logo from "@/components/Logo";
 import type { FilaTienda } from "@/lib/db";
+import { CORREO_CONTACTO } from "@/lib/legal";
 import { BarraInferior, Icono, MenuLateral } from "./NavPanel";
 
-type Props = { tienda: FilaTienda; correo: string; nuevos: number; children: React.ReactNode };
+type Props = { tienda: FilaTienda; correo: string; nuevos: number; esAdmin?: boolean; children: React.ReactNode };
 
 // Estructura del panel: menú lateral (computadora) y barra inferior (celular)
-export default function MarcoPanel({ tienda, correo, nuevos, children }: Props) {
+export default function MarcoPanel({ tienda, correo, nuevos, esAdmin = false, children }: Props) {
   const inicial = (tienda.nombre.trim()[0] ?? "T").toUpperCase();
   return (
     <div className="min-h-dvh bg-crema lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
@@ -28,6 +30,11 @@ export default function MarcoPanel({ tienda, correo, nuevos, children }: Props) 
           <MenuLateral nuevos={nuevos} slug={tienda.slug} />
         </div>
         <div className="border-t border-white/15 pt-4">
+          {esAdmin && (
+            <Link href="/admin" className="mb-3 flex h-10 items-center justify-center rounded-xl bg-white/15 text-sm font-semibold hover:bg-white/25">
+              Administración
+            </Link>
+          )}
           <p className="truncate text-xs text-white/70">{correo}</p>
           <form action="/salir" method="post" className="mt-2">
             <button className="h-10 w-full rounded-xl border border-white/25 text-sm font-semibold hover:bg-white/10">Cerrar sesión</button>
@@ -46,7 +53,30 @@ export default function MarcoPanel({ tienda, correo, nuevos, children }: Props) 
         </div>
       </header>
 
-      <main className="min-w-0 pb-24 lg:pb-10">{children}</main>
+      <main className="min-w-0 pb-24 lg:pb-10">
+        {tienda.pausada && (
+          <div className="contenedor pt-4">
+            <div role="alert" className="rounded-2xl border border-mag/40 bg-[#fdf2f5] p-4 text-sm">
+              <p className="font-semibold text-mag">⏸️ Tu tienda está pausada</p>
+              <p className="mt-1">
+                Tu catálogo no se muestra y no puedes recibir pedidos nuevos.
+                {tienda.pausada_motivo ? <> Motivo: <b>{tienda.pausada_motivo}</b>.</> : null} Tus productos y pedidos siguen guardados.
+              </p>
+              {CORREO_CONTACTO && (
+                <p className="mt-1">
+                  Si crees que es un error, escríbenos a <a className="font-semibold text-mag underline" href={`mailto:${CORREO_CONTACTO}`}>{CORREO_CONTACTO}</a>.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+        {esAdmin && (
+          <div className="contenedor pt-3 lg:hidden">
+            <Link href="/admin" className="text-sm font-semibold text-mag">Ir a Administración →</Link>
+          </div>
+        )}
+        {children}
+      </main>
       <BarraInferior nuevos={nuevos} />
     </div>
   );

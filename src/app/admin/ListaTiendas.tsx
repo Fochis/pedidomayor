@@ -1,0 +1,268 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { crearClienteNavegador } from "@/lib/supabase/cliente";
+import { diaClave, hace, numero, solesCorto } from "@/lib/formato";
+import { descargarExcel, fechaLima, nombreArchivo } from "@/lib/excel";
+import Aviso, { useAviso } from "../panel/Aviso";
+
+export type Totales = {
+  usuarios: number;
+  sin_confirmar: number;
+  sin_tienda: number;
+  tiendas: number;
+  tiendas_7d: number;
+  pausadas: number;
+  pedidos_hoy: number;
+  pedidos_30d: number;
+  ventas_30d: number;
+};
+
+export type TiendaAdmin = {
+  id: string;
+  slug: string;
+  nombre: string;
+  creado: string;
+  correo: string | null;
+  correo_confirmado: boolean;
+  ultimo_ingreso: string | null;
+  productos: number;
+  productos_activos: number;
+  pedidos: number;
+  pedidos_30d: number;
+  ventas: number | string;
+  ventas_30d: number | string;
+  ultimo_pedido: string | null;
+  pausada: boolean;
+  pausada_motivo: string | null;
+  pausada_en: string | null;
+};
+
+type Filtro = "todas" | "activas" | "sinProductos" | "sinPedidos" | "pausadas";
+type Orden = "nuevas" | "pedidos" | "ventas" | "actividad";
+
+const FILTROS: { valor: Filtro; texto: string; prueba: (t: TiendaAdmin) => boolean }[] = [
+  { valor: "todas", texto: "Todas", prueba: () => true },
+  { valor: "activas", texto: "Con pedidos (30 días)", prueba: (t) => t.pedidos_30d > 0 },
+  { valor: "sinProductos", texto: "Sin productos", prueba: (t) => t.productos_activos === 0 },
+  { valor: "sinPedidos", texto: "Sin pedidos", prueba: (t) => t.pedidos === 0 },
+  { valor: "pausadas", texto: "Pausadas", prueba: (t) => t.pausada },
+];
+
+const MOTIVOS = ["Productos o contenido no permitido", "Reportes de estafa", "Datos falsos", "A pedido del dueño"];
+
+export default function ListaTiendas({ totales, tiendas }: { totales: Totales; tiendas: TiendaAdmin[] }) {
+  const router = useRouter();
+  const { aviso, mostrar } = useAviso();
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [orden, setOrden] = useState<Orden>("nuevas");
+  const [pausando, setPausando] = useState<TiendaAdmin | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  useEffect(() => {
+    if (!pausando) return;
+    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setPausando(null);
+    window.addEventListener("keydown", cerrar);
+    return () => window.removeEventListener("keydown", cerrar);
+  }, [pausando]);
+
+  const q = busqueda.trim().toLowerCase();
+  const prueba = FILTROS.find((f) => f.valor === filtro)!.prueba;
+  const lista = tiendas
+    .filter((t) => prueba(t) && (!q || t.nombre.toLowerCase().includes(q) || t.slug.includes(q) || (t.correo ?? "").toLowerCase().includes(q)))
+    .sort((a, b) => {
+      if (orden === "pedidos") return b.pedidos_30d - a.pedidos_30d || b.pedidos - a.pedidos;
+      if (orden === "ventas") return Number(b.ventas_30d) - Number(a.ventas_30d) || Number(b.ventas) - Number(a.ventas);
+      if (orden === "actividad") return (b.ultimo_pedido ?? b.ultimo_ingreso ?? "").localeCompare(a.ultimo_pedido ?? a.ultimo_ingreso ?? "");
+      return b.creado.localeCompare(a.creado);
+    });
+
+  async function cambiarPausa(t: TiendaAdmin, pausar: boolean, texto?: string) {
+    setOcupado(true);
+    const supabase = crearClienteNavegador();
+    const { error } = await supabase.rpc("admin_pausar_tienda", { p_tienda: t.id, p_pausar: pausar, p_motivo: texto ?? null });
+    setOcupado(false);
+    if (error) return mostrar("No se pudo guardar. Inténtalo otra vez.");
+    setPausando(null);
+    mostrar(pausar ? `${t.nombre} quedó pausada` : `${t.nombre} volvió a estar activa ✅`);
+    router.refresh();
+  }
+
+  async function descargar() {
+    try {
+      await descargarExcel(nombreArchivo("tiendas-pedidomayor", diaClave(new Date())), [
+        {
+          nombre: "Tiendas",
+          filas: lista,
+          columnas: [
+            { titulo: "Tienda", ancho: 28, valor: (t: TiendaAdmin) => t.nombre },
+            { titulo: "Link", ancho: 22, valor: (t: TiendaAdmin) => `/${t.slug}` },
+            { titulo: "Correo del dueño", ancho: 30, valor: (t: TiendaAdmin) => t.correo },
+            { titulo: "Creada", ancho: 17, tipo: "fecha", valor: (t: TiendaAdmin) => fechaLima(t.creado) },
+            { titulo: "Último ingreso", ancho: 17, tipo: "fecha", valor: (t: TiendaAdmin) => (t.ultimo_ingreso ? fechaLima(t.ultimo_ingreso) : null) },
+            { titulo: "Productos activos", ancho: 10, tipo: "numero", valor: (t: TiendaAdmin) => t.productos_activos },
+            { titulo: "Pedidos", ancho: 10, tipo: "numero", valor: (t: TiendaAdmin) => t.pedidos },
+            { titulo: "Pedidos 30 días", ancho: 10, tipo: "numero", valor: (t: TiendaAdmin) => t.pedidos_30d },
+            { titulo: "Ventas", ancho: 14, tipo: "soles", valor: (t: TiendaAdmin) => Number(t.ventas) },
+            { titulo: "Ventas 30 días", ancho: 14, tipo: "soles", valor: (t: TiendaAdmin) => Number(t.ventas_30d) },
+            { titulo: "Último pedido", ancho: 17, tipo: "fecha", valor: (t: TiendaAdmin) => (t.ultimo_pedido ? fechaLima(t.ultimo_pedido) : null) },
+            { titulo: "Estado", ancho: 12, valor: (t: TiendaAdmin) => (t.pausada ? "Pausada" : "Activa") },
+          ],
+        },
+      ]);
+    } catch {
+      mostrar("No se pudo armar el Excel");
+    }
+  }
+
+  return (
+    <div className="contenedor space-y-6 py-6 lg:py-10">
+      <div>
+        <p className="text-sm font-semibold text-suave">Solo para el equipo de PedidoMayor</p>
+        <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Tiendas registradas</h1>
+        <p className="mt-1 max-w-2xl text-sm text-suave">
+          Números de cada tienda para ver cómo se usa PedidoMayor. Aquí no se ven los datos de los clientes de cada tienda.
+        </p>
+      </div>
+
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          { titulo: "Tiendas", valor: numero(totales.tiendas), nota: `${numero(totales.tiendas_7d)} nuevas esta semana` },
+          { titulo: "Cuentas", valor: numero(totales.usuarios), nota: `${numero(totales.sin_tienda)} sin tienda · ${numero(totales.sin_confirmar)} sin confirmar correo` },
+          { titulo: "Pedidos", valor: numero(totales.pedidos_30d), nota: `últimos 30 días · ${numero(totales.pedidos_hoy)} hoy` },
+          { titulo: "Ventas de las tiendas", valor: solesCorto(Number(totales.ventas_30d)), nota: "últimos 30 días (pagados, enviados y entregados)" },
+        ].map((t) => (
+          <div key={t.titulo} className="tarjeta">
+            <p className="text-sm font-semibold text-suave">{t.titulo}</p>
+            <p className="font-display text-2xl font-extrabold">{t.valor}</p>
+            <p className="text-xs text-suave">{t.nota}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className="tarjeta space-y-3">
+        <div className="flex flex-wrap gap-2">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar por nombre, link o correo…"
+            aria-label="Buscar tienda"
+            className="h-11 w-full min-w-0 rounded-xl border border-linea bg-white px-3 sm:w-auto sm:flex-1"
+          />
+          <select value={orden} onChange={(e) => setOrden(e.target.value as Orden)} aria-label="Ordenar tiendas" className="h-11 w-full rounded-xl border border-linea bg-white px-3 text-sm sm:w-auto">
+            <option value="nuevas">Más nuevas</option>
+            <option value="pedidos">Más pedidos (30 días)</option>
+            <option value="ventas">Más ventas (30 días)</option>
+            <option value="actividad">Actividad reciente</option>
+          </select>
+        </div>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar tiendas">
+          {FILTROS.map((f) => (
+            <button
+              key={f.valor}
+              onClick={() => setFiltro(f.valor)}
+              aria-pressed={filtro === f.valor}
+              className={`h-9 rounded-full border px-3 text-sm font-semibold ${filtro === f.valor ? "border-mag bg-mag text-white" : "border-linea bg-white text-ink"}`}
+            >
+              {f.texto} <span className="opacity-70">{tiendas.filter(f.prueba).length}</span>
+            </button>
+          ))}
+        </div>
+        {lista.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linea pt-3 text-sm">
+            <span className="text-suave">{numero(lista.length)} {lista.length === 1 ? "tienda" : "tiendas"}</span>
+            <button className="btn-secundario h-9 px-3 text-sm" onClick={descargar}>⬇️ Excel</button>
+          </div>
+        )}
+      </div>
+
+      {lista.length === 0 ? (
+        <p className="tarjeta py-8 text-center text-suave">{tiendas.length ? "No hay tiendas con ese filtro." : "Todavía no hay tiendas registradas."}</p>
+      ) : (
+        <ul className="grid gap-3 xl:grid-cols-2">
+          {lista.map((t) => (
+            <li key={t.id} className={`tarjeta ${t.pausada ? "border-mag/40 bg-[#fdf2f5]" : ""}`}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="truncate font-semibold">{t.nombre}</p>
+                    {t.pausada && <span className="rounded-full bg-mag px-2 py-0.5 text-xs font-semibold text-white">Pausada</span>}
+                    {!t.correo_confirmado && <span className="rounded-full bg-corn-claro px-2 py-0.5 text-xs font-semibold text-cafe">Correo sin confirmar</span>}
+                  </div>
+                  <a href={`/${t.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-mag">/{t.slug} ↗</a>
+                  <p className="truncate text-sm text-suave">{t.correo ?? "—"}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-display text-xl font-extrabold">{solesCorto(Number(t.ventas_30d))}</p>
+                  <p className="text-xs text-suave">ventas 30 días</p>
+                </div>
+              </div>
+              <dl className="mt-3 grid grid-cols-3 gap-2 rounded-xl bg-crema p-2 text-center text-sm">
+                <div><dt className="text-xs text-suave">Productos</dt><dd className="font-semibold">{numero(t.productos_activos)}{t.productos !== t.productos_activos && <span className="text-xs font-normal text-suave"> / {numero(t.productos)}</span>}</dd></div>
+                <div><dt className="text-xs text-suave">Pedidos 30 d</dt><dd className="font-semibold">{numero(t.pedidos_30d)}</dd></div>
+                <div><dt className="text-xs text-suave">Pedidos total</dt><dd className="font-semibold">{numero(t.pedidos)}</dd></div>
+              </dl>
+              <p className="mt-2 text-xs text-suave" suppressHydrationWarning>
+                Creada {hace(t.creado)}
+                {t.ultimo_pedido && <> · último pedido {hace(t.ultimo_pedido)}</>}
+                {t.ultimo_ingreso && <> · entró {hace(t.ultimo_ingreso)}</>}
+              </p>
+              {t.pausada && (
+                <p className="mt-2 text-sm text-mag" suppressHydrationWarning>
+                  Pausada {t.pausada_en ? hace(t.pausada_en) : ""}{t.pausada_motivo ? `: ${t.pausada_motivo}` : ""}
+                </p>
+              )}
+              <div className="mt-3 flex flex-wrap gap-2">
+                {t.pausada ? (
+                  <button className="btn-secundario h-10 px-4 text-sm" disabled={ocupado} onClick={() => cambiarPausa(t, false)}>Reactivar tienda</button>
+                ) : (
+                  <button className="h-10 rounded-xl border border-mag/40 px-4 text-sm font-semibold text-mag hover:bg-[#fdf2f5]" onClick={() => { setPausando(t); setMotivo(""); }}>
+                    Pausar tienda
+                  </button>
+                )}
+                {t.correo && (
+                  <a className="btn-secundario flex h-10 items-center px-4 text-sm" href={`mailto:${t.correo}?subject=${encodeURIComponent(`Tu tienda ${t.nombre} en PedidoMayor`)}`}>
+                    Escribir correo
+                  </a>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {pausando && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4" onClick={() => setPausando(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-pausa" className="tarjeta max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <p id="titulo-pausa" className="font-display text-lg font-extrabold">Pausar «{pausando.nombre}»</p>
+            <p className="text-sm text-suave">
+              Su catálogo dejará de mostrarse y no podrá recibir pedidos nuevos. El dueño sigue entrando a su panel y ve el aviso con el motivo. Puedes reactivarla cuando quieras; no se borra nada.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {MOTIVOS.map((m) => (
+                <button key={m} type="button" className={`h-8 rounded-full border px-3 text-xs font-semibold ${motivo === m ? "border-mag bg-mag text-white" : "border-linea bg-white"}`} onClick={() => setMotivo(m)}>
+                  {m}
+                </button>
+              ))}
+            </div>
+            <label className="campo">
+              Motivo (lo verá el dueño)
+              <input value={motivo} maxLength={200} onChange={(e) => setMotivo(e.target.value)} placeholder="Ej.: Reportes de estafa" />
+            </label>
+            <div className="flex justify-end gap-2">
+              <button className="btn-secundario h-10 px-4 text-sm" onClick={() => setPausando(null)}>Cancelar</button>
+              <button className="btn-principal h-10 px-4 text-sm" disabled={ocupado} onClick={() => cambiarPausa(pausando, true, motivo)}>
+                {ocupado ? "Pausando…" : "Pausar tienda"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      <Aviso texto={aviso} />
+    </div>
+  );
+}

@@ -5,7 +5,9 @@ import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { aSlug, SLUGS_RESERVADOS } from "@/lib/db";
 
-export default function CrearTienda({ correo }: { correo: string }) {
+type Invitacion = { codigo: string; tienda: string | null };
+
+export default function CrearTienda({ correo, invitacion: delServidor }: { correo: string; invitacion: Invitacion | null }) {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
   const [slug, setSlug] = useState("");
@@ -13,15 +15,15 @@ export default function CrearTienda({ correo }: { correo: string }) {
   const [celular, setCelular] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
-  const [invitacion, setInvitacion] = useState<string | null>(null);
+  const [invitacion, setInvitacion] = useState<Invitacion | null>(delServidor);
 
   // ¿Llegó aquí desde un enlace de invitación de ayudante? (se guarda en /unirse)
   useEffect(() => {
     try {
       const g = JSON.parse(localStorage.getItem("pedidomayor:invitacion") ?? "null") as { codigo: string; fecha: number } | null;
-      if (g && Date.now() - g.fecha < 7 * 86_400_000 && /^[0-9a-f]{64}$/.test(g.codigo)) setInvitacion(g.codigo);
+      if (!delServidor && g && Date.now() - g.fecha < 7 * 86_400_000 && /^[0-9a-f]{64}$/.test(g.codigo)) setInvitacion({ codigo: g.codigo, tienda: null });
     } catch {}
-  }, []);
+  }, [delServidor]);
 
   const slugFinal = slugTocado ? slug : aSlug(nombre);
 
@@ -51,10 +53,12 @@ export default function CrearTienda({ correo }: { correo: string }) {
         <p className="mt-1 text-suave">Entraste como {correo}. Solo necesitamos 3 datos.</p>
       </div>
       {invitacion && (
-        <a href={`/unirse/${invitacion}`} className="tarjeta block border-mag/40 bg-[#fdf2f5]">
-          <p className="font-semibold text-mag">🤝 Tienes una invitación para ayudar en una tienda</p>
-          <p className="text-sm">¿Vienes a ayudar en el negocio de otra persona? Toca aquí para aceptarla en vez de crear tu tienda.</p>
-        </a>
+        <div className="tarjeta space-y-3 border-2 border-mag/40 bg-[#fdf2f5]">
+          <p className="font-display text-lg font-extrabold text-mag">🤝 Te invitaron a ayudar{invitacion.tienda ? ` en ${invitacion.tienda}` : " en una tienda"}</p>
+          <p className="text-sm">Si vienes a ayudar en el negocio de otra persona, acepta la invitación. No necesitas crear una tienda.</p>
+          <a href={`/unirse/${invitacion.codigo}`} className="btn-principal flex h-11 items-center justify-center">Ver y aceptar la invitación</a>
+          <p className="text-xs text-suave">¿Prefieres tener tu propia tienda? Llena los datos de abajo.</p>
+        </div>
       )}
       <form onSubmit={crear} className="tarjeta space-y-4">
         <label className="campo">

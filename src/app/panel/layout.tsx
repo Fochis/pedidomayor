@@ -10,6 +10,9 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   const { supabase, user, tienda, rol } = await obtenerMiTienda();
 
   if (!tienda) {
+    // ¿Tiene una invitación de ayudante para su correo? (vale desde cualquier equipo)
+    const { data: inv } = await supabase.rpc("mi_invitacion");
+    const invitacion = (inv as { codigo: string; tienda: string }[] | null)?.[0] ?? null;
     return (
       <main className="min-h-dvh bg-crema pb-16">
         <header className="bg-mag text-white">
@@ -20,7 +23,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
             </form>
           </div>
         </header>
-        <CrearTienda correo={user.email ?? ""} />
+        <CrearTienda correo={user.email ?? ""} invitacion={invitacion} />
       </main>
     );
   }

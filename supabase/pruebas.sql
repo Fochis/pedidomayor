@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 19.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 20.
 
 do $$
 declare
@@ -108,6 +108,8 @@ begin
 
     perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
     execute 'set local role authenticated';
+    if (select codigo from public.mi_invitacion()) = cod then ok := ok + 1; else fallas := fallas || E'
+- el panel no encuentra la invitación'; end if;
     perform public.aceptar_invitacion(cod);
     select count(*) into n from public.pedidos where tienda_id = t;
     if n = tp then ok := ok + 1; else fallas := fallas || E'\n- ayudante no ve pedidos'; end if;

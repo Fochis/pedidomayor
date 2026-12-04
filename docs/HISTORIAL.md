@@ -114,6 +114,10 @@
 - Foco visible también en textos largos y secciones desplegables.
 - `supabase/pruebas.sql`: 37 comprobaciones (borrado de cuenta incluido).
 
+## Fase 20 — Invitación encontrada desde cualquier equipo
+- Si quien fue invitado entra sin pasar por el enlace (otro equipo, después de recuperar su contraseña), el panel le muestra "Te invitaron a ayudar en …" con el botón para aceptar, en vez de solo "Creemos tu tienda".
+- El registro avisa si el correo ya tiene cuenta (antes decía "Revisa tu correo" y no llegaba nada).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

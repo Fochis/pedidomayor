@@ -97,7 +97,8 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - Si entraste desde otro celular o una cabina: **Perfil → Cerrar sesión en todos los equipos**.
 - Si fallas 5 veces la contraseña, espera unos segundos o usa *¿Olvidaste tu contraseña?*.
 - Para borrar todo: **Perfil → Eliminar mi cuenta** (pide tu contraseña y escribir ELIMINAR). Se borran tu tienda, productos, fotos, pedidos y ayudantes, y no se puede deshacer. Si quieres guardar tus ventas, descárgalas antes en Excel.
-- PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
+- **Verificación en dos pasos (recomendada):** en **Mi cuenta → Verificación en dos pasos** toca *Activar*, escanea el código QR con una app gratis (Google Authenticator, Microsoft Authenticator o Authy) y escribe los 6 números. Desde ahí, al entrar te pediremos la contraseña y el código que muestra la app. Guarda la clave que aparece debajo del QR: si pierdes tu celular, escríbenos para recuperar tu cuenta.
+- PedidoMayor **nunca** te pedirá tu contraseña ni tu código por WhatsApp.
 - Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 
 ## Tu equipo (ayudantes)

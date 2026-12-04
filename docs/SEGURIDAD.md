@@ -165,7 +165,14 @@ Ataques a la app publicada sin cuenta y a la base con cada rol (scripts fuera de
 - Quitado el permiso DELETE en `tiendas` y la ejecución de `rls_auto_enable` para la app.
 - Revisado y bien: redirecciones solo internas, `/api/ubicacion` solo sigue links de Google, sin `dangerouslySetInnerHTML`, correos con todo el texto escapado (`pm_html`), sin secretos en el JavaScript público, sin mapas de código.
 
+## Verificación en dos pasos (fase 30)
+- MFA **TOTP** de Supabase (gratis). Componentes: `src/lib/dosPasos.ts`, `src/components/DosPasos.tsx`, `CampoCodigo.tsx`, página `/entrar/verificar`.
+- **En la base:** `pm_uid()` reemplaza a `auth.uid()` en las funciones y reglas que actúan como el usuario. Si la persona tiene un factor verificado y su sesión es `aal1` (solo contraseña), `pm_uid()` es `null`: para la base no entró. Se dejan con `auth.uid()` solo `pm_exigir_limite`, `pm_limite_escrituras`, `limite_api`, `registrar_error` y `pm_anotar_admin` (cuentan límites o anotan quién hizo algo).
+- **Administrador:** `pm_es_admin()` exige `aal2`. Sin factor, `/admin` lo manda a **/admin/seguridad** a activarlo; con factor pero sin código, a `/entrar/verificar`.
+- **En la app:** después de la contraseña, si `getAuthenticatorAssuranceLevel()` dice que falta el código, va a `/entrar/verificar`. El panel, `/nueva-clave` y las páginas de administración también lo revisan en el servidor. Cambiar contraseña y eliminar cuenta piden el código además de la contraseña.
+- **Si alguien pierde su celular** (y su clave de respaldo): comprobar que es la persona dueña de la cuenta (por su correo) y en Supabase → SQL Editor correr `delete from auth.mfa_factors where user_id = '<id de la cuenta>';`. Al volver a entrar, solo le pedirá la contraseña y puede activarla otra vez.
+- **Fotos:** Supabase solo borra un archivo si la cuenta también lo puede "ver" por la API. Faltaba la regla de lectura en `fotos` y por eso las fotos reemplazadas o de productos borrados se quedaban. Ahora "fotos: ver las de mi equipo".
+
 ## Pendiente antes del lanzamiento real
 
-- Opcional: verificación en dos pasos (MFA) para los dueños.
 - *Prevent use of leaked passwords* solo está en planes de pago de Supabase (no se usa).

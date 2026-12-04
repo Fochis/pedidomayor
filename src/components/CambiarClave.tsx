@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { evaluarClave } from "@/lib/seguridad";
 import CampoClave from "./CampoClave";
+import CampoCodigo from "./CampoCodigo";
+import { factorActivo, verificarCodigo } from "@/lib/dosPasos";
 
 // Formulario para poner una contraseña nueva.
 // En el panel (con `correo`) pide la contraseña actual; después de recuperar la cuenta, no.
@@ -14,6 +16,12 @@ export default function CambiarClave({ correo, alTerminar }: { correo?: string; 
   const [error, setError] = useState("");
   const [listo, setListo] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  // Fase 30: si usa verificación en dos pasos, también pide el código
+  const [conCodigo, setConCodigo] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  useEffect(() => {
+    if (correo) factorActivo(crearClienteNavegador()).then((f) => setConCodigo(!!f));
+  }, [correo]);
 
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +41,14 @@ export default function CambiarClave({ correo, alTerminar }: { correo?: string; 
         setGuardando(false);
         return setError(/rate|too many/i.test(error.message) ? "Demasiados intentos. Espera unos minutos." : "Tu contraseña actual no es correcta.");
       }
+      if (conCodigo) {
+        const fallo = await verificarCodigo(supabase, codigo);
+        if (fallo) {
+          setGuardando(false);
+          setCodigo("");
+          return setError(fallo);
+        }
+      }
     }
 
     const { error } = await supabase.auth.updateUser({ password: clave });
@@ -46,6 +62,7 @@ export default function CambiarClave({ correo, alTerminar }: { correo?: string; 
     setActual("");
     setClave("");
     setRepetir("");
+    setCodigo("");
     setListo(true);
     alTerminar?.();
   }
@@ -53,6 +70,7 @@ export default function CambiarClave({ correo, alTerminar }: { correo?: string; 
   return (
     <form onSubmit={guardar} className="space-y-4">
       {correo && <CampoClave etiqueta="Contraseña actual" valor={actual} alCambiar={setActual} autoComplete="current-password" />}
+      {correo && conCodigo && <CampoCodigo valor={codigo} alCambiar={setCodigo} />}
       <CampoClave etiqueta="Contraseña nueva" valor={clave} alCambiar={setClave} nueva correo={correo} autoComplete="new-password" />
       <CampoClave etiqueta="Repite la contraseña nueva" valor={repetir} alCambiar={setRepetir} autoComplete="new-password" />
       {error && <p className="aviso-error" role="alert">{error}</p>}

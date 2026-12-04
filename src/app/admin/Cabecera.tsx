@@ -2,13 +2,14 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import CierreInactividad from "@/components/CierreInactividad";
 
-export type SeccionAdmin = "tiendas" | "cobros" | "historial" | "errores";
+export type SeccionAdmin = "tiendas" | "cobros" | "historial" | "errores" | "seguridad";
 
 const SECCIONES: { valor: SeccionAdmin; texto: string; href: string }[] = [
   { valor: "tiendas", texto: "Tiendas", href: "/admin" },
   { valor: "cobros", texto: "Cobros", href: "/admin/cobros" },
   { valor: "historial", texto: "Historial", href: "/admin/historial" },
   { valor: "errores", texto: "Errores", href: "/admin/errores" },
+  { valor: "seguridad", texto: "Seguridad", href: "/admin/seguridad" },
 ];
 
 export default function CabeceraAdmin({ activo = "tiendas" }: { activo?: SeccionAdmin }) {

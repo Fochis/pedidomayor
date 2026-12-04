@@ -22,7 +22,7 @@ const cuando = (iso: string) =>
 // Todo lo que hizo un administrador: pausas, cambios de plan, cobros y errores borrados.
 // Se guarda solo y no se puede editar ni borrar (sirve si algún día hay un reclamo).
 export default async function PaginaHistorial() {
-  const supabase = await exigirAdmin("/admin/historial");
+  const { supabase } = await exigirAdmin("/admin/historial");
   const { data, error } = await supabase.rpc("admin_historial");
   const lista = (data as Accion[] | null) ?? [];
 

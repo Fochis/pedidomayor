@@ -11,7 +11,7 @@ type Props = { searchParams: Promise<{ tienda?: string }> };
 
 // Lo que cada tienda te pagó. La app no cobra: aquí solo se anota lo que recibiste por Yape, Plin, etc.
 export default async function PaginaCobros({ searchParams }: Props) {
-  const supabase = await exigirAdmin("/admin/cobros");
+  const { supabase } = await exigirAdmin("/admin/cobros");
   const { tienda } = await searchParams;
   const [r1, r2] = await Promise.all([supabase.rpc("admin_cobros"), supabase.rpc("admin_tiendas")]);
   const tiendas = ((r2.data as (TiendaCorta & { creado: string })[] | null) ?? [])

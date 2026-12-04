@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import CambiarClave from "@/components/CambiarClave";
 import EliminarCuenta from "@/components/EliminarCuenta";
+import DosPasos from "@/components/DosPasos";
 import Aviso, { useAviso } from "../Aviso";
 
 // "Mi cuenta" para un ayudante: su nombre, contraseña y salir de la tienda.
@@ -82,6 +83,12 @@ export default function CuentaAyudante({ tienda, correo, usuarioId, miNombre, mi
           <summary className="cursor-pointer font-semibold">Cambiar contraseña</summary>
           <div className="mt-3">
             <CambiarClave correo={correo} alTerminar={() => mostrar("Contraseña cambiada ✅")} />
+          </div>
+        </details>
+        <details className="rounded-xl border border-linea p-3">
+          <summary className="cursor-pointer font-semibold">Verificación en dos pasos 🔐</summary>
+          <div className="mt-3">
+            <DosPasos />
           </div>
         </details>
         <form action="/salir" method="post">

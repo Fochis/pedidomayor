@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { exigirAdmin } from "@/lib/admin";
 import CabeceraAdmin from "../Cabecera";
 import ListaErrores, { type ErrorApp } from "./ListaErrores";
 
@@ -10,11 +9,7 @@ export const dynamic = "force-dynamic";
 
 // Errores que la app guardó (navegador y servidor). Solo para administradores.
 export default async function PaginaErrores() {
-  const supabase = await crearClienteServidor();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/entrar?siguiente=/admin/errores");
-  const { data: esAdmin } = await supabase.rpc("pm_es_admin");
-  if (esAdmin !== true) notFound();
+  const { supabase } = await exigirAdmin("/admin/errores");
 
   const { data, error } = await supabase.rpc("admin_errores");
 

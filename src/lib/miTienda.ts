@@ -11,6 +11,9 @@ export const obtenerMiTienda = cache(async () => {
   const supabase = await crearClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
+  // Fase 30: si activó la verificación en dos pasos y aún no escribió su código, la base no le muestra nada
+  const { data: aalOk } = await supabase.rpc("pm_aal_ok");
+  if (aalOk === false) redirect("/entrar/verificar?siguiente=/panel");
   // mi_tienda() devuelve la fila completa solo de la tienda propia o de la que me invitó
   // (los datos internos de las tiendas ya no se pueden leer directo de la tabla)
   const { data } = await supabase.rpc("mi_tienda");

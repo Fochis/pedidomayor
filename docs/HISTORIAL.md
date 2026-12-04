@@ -177,6 +177,13 @@
 - Arreglado: cualquiera podía saber si una tienda es Pro (`pm_plan_de`); cualquier cuenta sin tienda podía subir fotos sin límite; el dueño podía poner a su tienda un link reservado (`admin`, `panel`…); permiso sobrante para borrar tiendas; función interna de Supabase abierta.
 - Dependencias: PostCSS forzado a 8.5.34 (`overrides`); `npm audit` sin vulnerabilidades.
 
+## Fase 30 — Verificación en dos pasos y borrado de fotos
+- **Dos pasos (opcional para dueños y ayudantes, obligatorio para el administrador):** contraseña + código de 6 números de una app (Google Authenticator, Microsoft Authenticator, Authy). Se activa en **Mi cuenta → Verificación en dos pasos**; el administrador en **/admin/seguridad**.
+- Página **/entrar/verificar** para escribir el código después de la contraseña. También se pide al cambiar la contraseña, al eliminar la cuenta y después de "¿Olvidaste tu contraseña?".
+- En la base, quien tiene dos pasos y solo puso la contraseña no ve ni cambia nada (`pm_uid()`); el administrador sin código no es administrador.
+- **Arreglado:** al borrar un producto o cambiar una foto, el archivo viejo se quedaba guardado (faltaba una regla de lectura en `fotos`). Probado en vivo: ahora se borra.
+- `supabase/pruebas.sql`: 8 comprobaciones nuevas (71 en total en la base actual); pruebas de la app: 46.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
@@ -188,4 +195,4 @@
 - [x] Pruebas automáticas y registro de errores (fase 18).
 - [x] Exportar pedidos a Excel (fase 12).
 - [x] Notificación al dueño cuando llega un pedido nuevo (fase 8).
-- [ ] Verificación en dos pasos (MFA) para los dueños.
+- [x] Verificación en dos pasos (MFA) para los dueños (fase 30).

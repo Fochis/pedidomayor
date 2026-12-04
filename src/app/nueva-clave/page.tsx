@@ -10,6 +10,9 @@ export default async function NuevaClave() {
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/recuperar?vencido=1");
+  // Fase 30: con verificación en dos pasos, el enlace del correo no basta: también pide el código
+  const { data: aalOk } = await supabase.rpc("pm_aal_ok");
+  if (aalOk === false) redirect("/entrar/verificar?siguiente=/nueva-clave");
 
   return (
     <main className="flex min-h-dvh flex-col items-center bg-crema px-5 py-10">

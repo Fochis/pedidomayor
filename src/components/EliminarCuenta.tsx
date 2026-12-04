@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import CampoClave from "./CampoClave";
+import CampoCodigo from "./CampoCodigo";
+import { factorActivo, verificarCodigo } from "@/lib/dosPasos";
 
 const PALABRA = "ELIMINAR";
 
@@ -14,6 +16,11 @@ export default function EliminarCuenta({ correo, esDueno }: { correo: string; es
   const [palabra, setPalabra] = useState("");
   const [error, setError] = useState("");
   const [borrando, setBorrando] = useState(false);
+  const [conCodigo, setConCodigo] = useState(false);
+  const [codigo, setCodigo] = useState("");
+  useEffect(() => {
+    factorActivo(crearClienteNavegador()).then((f) => setConCodigo(!!f));
+  }, []);
 
   async function eliminar(e: React.FormEvent) {
     e.preventDefault();
@@ -27,6 +34,15 @@ export default function EliminarCuenta({ correo, esDueno }: { correo: string; es
     if (errClave) {
       setBorrando(false);
       return setError(/rate|too many/i.test(errClave.message) ? "Demasiados intentos. Espera unos minutos." : "Tu contraseña no es correcta.");
+    }
+    // Fase 30: con verificación en dos pasos, también el código
+    if (conCodigo) {
+      const fallo = await verificarCodigo(supabase, codigo);
+      if (fallo) {
+        setBorrando(false);
+        setCodigo("");
+        return setError(fallo);
+      }
     }
 
     // Primero los archivos (fotos y comprobantes de pago), luego la cuenta
@@ -67,6 +83,7 @@ export default function EliminarCuenta({ correo, esDueno }: { correo: string; es
           )}
         </div>
         <CampoClave etiqueta="Tu contraseña" valor={clave} alCambiar={setClave} autoComplete="current-password" />
+        {conCodigo && <CampoCodigo valor={codigo} alCambiar={setCodigo} />}
         <label className="campo">
           Escribe {PALABRA} para confirmar
           <input value={palabra} onChange={(e) => setPalabra(e.target.value)} autoComplete="off" autoCapitalize="characters" />

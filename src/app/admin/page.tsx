@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // Panel del administrador de PedidoMayor: todas las tiendas, sus números, crecimiento, cobros y planes.
 // Solo lo ven los usuarios de la tabla privada `admins`; para el resto la página no existe.
 export default async function PaginaAdmin() {
-  const supabase = await exigirAdmin("/admin");
+  const { supabase } = await exigirAdmin("/admin");
 
   const [r1, r2, r3, r4] = await Promise.all([
     supabase.rpc("admin_totales"),

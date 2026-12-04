@@ -9,6 +9,7 @@ import { CIUDADES } from "@/lib/tiendas";
 import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
 import CambiarClave from "@/components/CambiarClave";
 import EliminarCuenta from "@/components/EliminarCuenta";
+import DosPasos from "@/components/DosPasos";
 import Aviso, { useAviso } from "../Aviso";
 import TarjetaLink from "../TarjetaLink";
 import { armarTema, variablesTema } from "@/lib/tema";
@@ -337,6 +338,12 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
               <summary className="cursor-pointer font-semibold">Cambiar contraseña</summary>
               <div className="mt-3">
                 <CambiarClave correo={correo} alTerminar={() => mostrar("Contraseña cambiada ✅")} />
+              </div>
+            </details>
+            <details className="rounded-xl border border-linea p-3">
+              <summary className="cursor-pointer font-semibold">Verificación en dos pasos 🔐</summary>
+              <div className="mt-3">
+                <DosPasos />
               </div>
             </details>
             <form action="/salir" method="post">

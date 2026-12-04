@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 29.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 30.
 
 do $$
 declare
@@ -193,7 +193,7 @@ begin
   select usuario into a from public.admins limit 1;
   if a is null then ok := ok + 3;
   else
-    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated', 'aal', 'aal2')::text, true);
     execute 'set local role authenticated';
     perform public.admin_agregar_cobro(t, 30, 'Yape', current_date, 'PRUEBA');
     begin perform public.admin_agregar_cobro(t, -5, 'Yape', current_date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
@@ -317,6 +317,52 @@ begin
     insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor) values (t, 'Prueba fase 29', 'Prueba', 10, 8, 3);
     e := 'pasó'; exception when others then e := sqlerrm; end;
   if e = 'pasó' then ok := ok + 1; else fallas := fallas || E'\n- dueño no puede crear producto: ' || e; end if;
+  execute 'reset role';
+
+  -- ===== Verificación en dos pasos (fase 30) =====
+  -- El dueño de prueba "activa" un factor: con solo la contraseña (aal1) la base no lo reconoce
+  insert into auth.mfa_factors (id, user_id, friendly_name, factor_type, status, created_at, updated_at, secret)
+    values (gen_random_uuid(), o, 'prueba fase 30', 'totp', 'verified', now(), now(), 'PRUEBA');
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+  execute 'set local role authenticated';
+  if public.pm_uid() is null and not public.pm_aal_ok() and public.mi_tienda() is null then ok := ok + 1;
+  else fallas := fallas || E'\n- sin código igual entra al panel'; end if;
+  update public.tiendas set nombre = nombre where id = t;
+  get diagnostics n = row_count;
+  if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- sin código edita la tienda'; end if;
+  begin perform public.crear_invitacion('nadie@example.com'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- sin código invita ayudantes'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  execute 'set local role authenticated';
+  if public.pm_uid() = o and public.pm_aal_ok() and public.mi_tienda() is not null then ok := ok + 1;
+  else fallas := fallas || E'\n- con código no entra al panel'; end if;
+  -- Fotos: el equipo puede "ver" sus archivos (sin esto Supabase no deja borrarlos)
+  select count(*) into n from storage.objects where bucket_id = 'fotos' and (storage.foldername(name))[1] = o::text;
+  execute 'reset role';
+  select count(*) into m from storage.objects where bucket_id = 'fotos' and (storage.foldername(name))[1] = o::text;
+  if n = m then ok := ok + 1; else fallas := fallas || E'\n- el dueño ve ' || n || ' de sus ' || m || ' fotos'; end if;
+  delete from auth.mfa_factors where user_id = o and friendly_name = 'prueba fase 30';
+  declare g uuid := gen_random_uuid(); begin
+    perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    execute 'set local role authenticated';
+    select count(*) into n from storage.objects where bucket_id = 'fotos';
+    if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- otra cuenta ve ' || n || ' fotos ajenas'; end if;
+    execute 'reset role';
+  end;
+  -- Administrador: sin código no es administrador
+  if a is null then ok := ok + 1;
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated', 'aal', 'aal1')::text, true);
+    execute 'set local role authenticated';
+    begin perform count(*) from public.admin_cobros(); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    if not public.pm_es_admin() and public.pm_estado_admin() in ('sin_mfa', 'verificar') and e = 'bloqueado' then ok := ok + 1;
+    else fallas := fallas || E'\n- administrador sin código entra'; end if;
+    execute 'reset role';
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  if public.pm_estado_admin() = 'no' then ok := ok + 1; else fallas := fallas || E'\n- un dueño figura como administrador'; end if;
   execute 'reset role';
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====

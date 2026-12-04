@@ -12,8 +12,9 @@ export const metadata: Metadata = { title: "Mi panel · PedidoMayor" };
 export default async function LayoutPanel({ children }: { children: React.ReactNode }) {
   const { supabase, user, tienda, rol } = await obtenerMiTienda();
   // El administrador es una cuenta aparte, sin tienda (fase 27): va directo a Administración
-  const { data: esAdmin } = await supabase.rpc("pm_es_admin");
-  if (esAdmin === true) redirect("/admin");
+  // (fase 30: aunque todavía le falte activar o escribir su código, /admin se encarga)
+  const { data: estadoAdmin } = await supabase.rpc("pm_estado_admin");
+  if (estadoAdmin && estadoAdmin !== "no") redirect("/admin");
 
   if (!tienda) {
     // ¿Tiene una invitación de ayudante para su correo? (vale desde cualquier equipo)

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { evaluarClave, limpiarFallos, normalizarCorreo, registrarFallo, segundosBloqueado } from "@/lib/seguridad";
 import CampoClave from "@/components/CampoClave";
+import { faltaCodigo } from "@/lib/dosPasos";
 
 function traducirError(mensaje: string, modo: "registro" | "entrar") {
   if (/invalid login credentials/i.test(mensaje)) return "Correo o contraseña incorrectos.";
@@ -90,6 +91,11 @@ export default function FormularioEntrar({ confirmado, siguiente = "/panel", ina
     }
     limpiarFallos();
     setClave("");
+    // Fase 30: si usa verificación en dos pasos, falta escribir el código de su app
+    if (await faltaCodigo(supabase)) {
+      router.replace(`/entrar/verificar?siguiente=${encodeURIComponent(siguiente)}`);
+      return;
+    }
     router.replace(siguiente);
     router.refresh();
   }

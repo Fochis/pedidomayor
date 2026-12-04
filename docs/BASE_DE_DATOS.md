@@ -14,6 +14,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 6 | `supabase/fase7.sql` | Tallas y colores: tabla `variantes` con stock propio, trigger que suma el stock al producto, `registrar_pedido` y descuento de stock por variante; quita permisos de escritura de `anon` en `tiendas` y `productos` |
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
+| 9 | `supabase/fase10.sql` | Número de envío: columnas `pedidos.guia` y `guia_clave`, que el dueño puede editar |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -75,6 +76,8 @@ Cada fila es una combinación de talla y/o color de un producto.
 | stock_descontado | boolean | control interno del trigger |
 | comprobante | text | ruta de la captura del pago en la carpeta privada `comprobantes` (fase 9) |
 | comprobante_subido | timestamptz | cuándo la subió el cliente |
+| guia | text | N.° de guía u orden de la agencia, 1–40 caracteres (fase 10) |
+| guia_clave | text | clave de recojo que da la agencia, 1–20 caracteres (fase 10) |
 | creado, actualizado | timestamptz | |
 
 ### `perfiles` (privada)
@@ -91,7 +94,7 @@ Cada fila es una combinación de talla y/o color de un producto.
 | tiendas | leer todas | crear y editar **solo la suya** |
 | productos | leer los activos | leer, crear, editar y borrar **solo los de su tienda** |
 | variantes | leer las de productos activos | leer, crear, editar y borrar **solo las de sus productos** |
-| pedidos | ❌ nada (solo puede crear vía `registrar_pedido`) | leer los de su tienda y cambiar **solo la columna `estado`** |
+| pedidos | ❌ nada (solo puede crear vía `registrar_pedido`) | leer los de su tienda y cambiar **solo `estado`, `guia` y `guia_clave`** |
 | perfiles | ❌ nada | leer y editar **solo el suyo** |
 
 **Storage — bucket `fotos`:** público para leer; cada usuario solo puede subir y borrar en su carpeta `fotos/<id-de-usuario>/…`.

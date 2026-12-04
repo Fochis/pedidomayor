@@ -56,6 +56,11 @@
 - Botón **Subir comprobante** en el catálogo después de enviar el pedido y enlace en el mensaje “Escribir al cliente”.
 - En Pedidos: etiqueta 🧾, aviso y botón **Ver comprobante**; correo al dueño cuando llega un comprobante.
 
+## Fase 10 — Número de envío
+- Al marcar un pedido como enviado se anota el N.° de guía u orden y la clave de recojo de la agencia (`fase10.sql`); se puede editar después.
+- El mensaje “Escribir al cliente” de pedidos enviados y entregados incluye la guía y la clave.
+- La búsqueda de Pedidos también encuentra por N.° de guía.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

@@ -17,11 +17,19 @@ const SIGUIENTE: Partial<Record<EstadoPedido, { estado: EstadoPedido; texto: str
 
 const SITIO = "https://pedidomayor.vercel.app";
 
-const MENSAJE: Partial<Record<EstadoPedido, string>> = {
-  pagado: "ya recibimos tu pago ✅. Estamos preparando tu paquete.",
-  enviado: "tu paquete ya fue enviado 📦. Te avisamos cuando llegue a la agencia.",
-  entregado: "tu pedido ya está en la agencia para que lo recojas con tu DNI. ¡Gracias por tu compra! 🙌",
-};
+// Datos de la guía para el mensaje al cliente
+function textoGuia(p: FilaPedido) {
+  if (!p.guia) return "";
+  return ` N.° de guía/orden de ${p.agencia}: ${p.guia}.` + (p.guia_clave ? ` Clave de recojo: ${p.guia_clave}.` : "");
+}
+
+function mensajeEstado(p: FilaPedido): string | undefined {
+  if (p.estado === "pagado") return "ya recibimos tu pago ✅. Estamos preparando tu paquete.";
+  if (p.estado === "enviado")
+    return `tu paquete ya fue enviado por ${p.agencia} 📦.${textoGuia(p)}${p.guia ? ` Puedes rastrearlo en la página de ${p.agencia}.` : ""} Te avisamos cuando llegue a la agencia.`;
+  if (p.estado === "entregado")
+    return `tu pedido ya está en ${p.agencia} para que lo recojas con tu DNI.${textoGuia(p)} ¡Gracias por tu compra! 🙌`;
+}
 
 export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaPedido[]; tienda: string; slug: string }) {
   const router = useRouter();
@@ -30,6 +38,30 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [comprobante, setComprobante] = useState<{ codigo: string; url: string } | null>(null);
+  // Formulario de guía: pedido abierto y si al guardar también se marca como enviado
+  const [guiaDe, setGuiaDe] = useState<{ id: string; marcarEnviado: boolean } | null>(null);
+  const [guia, setGuia] = useState("");
+  const [clave, setClave] = useState("");
+
+  function abrirGuia(p: FilaPedido, marcarEnviado: boolean) {
+    setGuiaDe({ id: p.id, marcarEnviado });
+    setGuia(p.guia ?? "");
+    setClave(p.guia_clave ?? "");
+  }
+
+  async function guardarGuia(p: FilaPedido, conGuia = true) {
+    const cambios: { guia: string | null; guia_clave: string | null; estado?: EstadoPedido } = conGuia
+      ? { guia: guia.trim().slice(0, 40) || null, guia_clave: clave.trim().slice(0, 20) || null }
+      : { guia: p.guia ?? null, guia_clave: p.guia_clave ?? null };
+    if (guiaDe?.marcarEnviado) cambios.estado = "enviado";
+    setOcupado(p.id);
+    const { error } = await crearClienteNavegador().from("pedidos").update(cambios).eq("id", p.id);
+    setOcupado(null);
+    if (error) return mostrar("No se pudo guardar la guía");
+    setGuiaDe(null);
+    mostrar(guiaDe?.marcarEnviado ? `Pedido ${p.codigo}: enviado. Avísale con «Escribir al cliente»` : "Guía guardada ✅");
+    router.refresh();
+  }
   useEffect(() => {
     if (!comprobante) return;
     const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setComprobante(null);
@@ -43,7 +75,7 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
   const lista = pedidos.filter(
     (p) =>
       (filtro === "todos" || p.estado === filtro) &&
-      (!q || p.codigo.toLowerCase().includes(q) || p.cliente_nombre.toLowerCase().includes(q) || p.ciudad.toLowerCase().includes(q)),
+      (!q || p.codigo.toLowerCase().includes(q) || p.cliente_nombre.toLowerCase().includes(q) || p.ciudad.toLowerCase().includes(q) || (p.guia ?? "").toLowerCase().includes(q)),
   );
 
   async function cambiar(p: FilaPedido, estado: EstadoPedido) {
@@ -67,7 +99,7 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
 
   function linkCliente(p: FilaPedido) {
     const nombre = p.cliente_nombre.split(" ")[0];
-    const extra = MENSAJE[p.estado];
+    const extra = mensajeEstado(p);
     const texto = extra
       ? `Hola ${nombre}, te escribe ${tienda}. Sobre tu pedido N.° ${p.codigo}: ${extra}`
       : `Hola ${nombre}, te escribe ${tienda} por tu pedido N.° ${p.codigo} de ${soles(Number(p.total))}.` +
@@ -90,7 +122,7 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
           type="search"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar por código, cliente o ciudad…"
+          placeholder="Buscar por código, cliente, ciudad o guía…"
           aria-label="Buscar pedido"
           className="h-11 w-full rounded-xl border border-linea bg-white px-3"
         />
@@ -177,9 +209,58 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
                     🧾 El cliente subió su comprobante {p.comprobante_subido ? hace(p.comprobante_subido) : ""}. Revisa en tu Yape, Plin o banco que el dinero llegó y márcalo como pagado.
                   </p>
                 )}
+                {(p.estado === "enviado" || p.estado === "entregado") && guiaDe?.id !== p.id && (
+                  <p className="mt-2 flex flex-wrap items-center gap-x-2 rounded-lg bg-crema px-3 py-2 text-sm">
+                    {p.guia ? (
+                      <>
+                        <span>📦 {p.agencia} · guía <b className="font-mono">{p.guia}</b>{p.guia_clave && <> · clave <b className="font-mono">{p.guia_clave}</b></>}</span>
+                        <button className="text-xs font-semibold text-mag" onClick={() => abrirGuia(p, false)}>Editar</button>
+                      </>
+                    ) : (
+                      <button className="font-semibold text-mag" onClick={() => abrirGuia(p, false)}>+ Agregar N.° de guía de {p.agencia}</button>
+                    )}
+                  </p>
+                )}
+                {guiaDe?.id === p.id && (
+                  <form
+                    className="mt-3 space-y-3 rounded-xl border border-linea p-3"
+                    onSubmit={(e) => { e.preventDefault(); guardarGuia(p); }}
+                  >
+                    <p className="text-sm font-semibold">
+                      {guiaDe.marcarEnviado ? `¿Ya lo dejaste en ${p.agencia}? Anota la guía para tu cliente.` : `Guía de ${p.agencia}`}
+                    </p>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="campo">
+                        N.° de guía u orden
+                        <input autoFocus maxLength={40} value={guia} onChange={(e) => setGuia(e.target.value)} placeholder="Ej.: 0123-4567890" />
+                      </label>
+                      <label className="campo">
+                        Clave de recojo <span className="font-normal">(si te dieron)</span>
+                        <input maxLength={20} value={clave} onChange={(e) => setClave(e.target.value)} placeholder="Ej.: 4821" />
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <button className="btn-principal h-10 px-4 text-sm" disabled={ocupado === p.id}>
+                        {guiaDe.marcarEnviado ? "Guardar y marcar enviado" : "Guardar guía"}
+                      </button>
+                      {guiaDe.marcarEnviado && (
+                        <button type="button" className="btn-secundario h-10 px-4 text-sm" disabled={ocupado === p.id} onClick={() => guardarGuia(p, false)}>
+                          Marcar sin guía
+                        </button>
+                      )}
+                      <button type="button" className="h-10 rounded-xl px-3 text-sm font-semibold text-suave hover:bg-crema" onClick={() => setGuiaDe(null)}>
+                        Cancelar
+                      </button>
+                    </div>
+                  </form>
+                )}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {sig && (
-                    <button className="btn-principal h-10 px-4 text-sm" disabled={ocupado === p.id} onClick={() => cambiar(p, sig.estado)}>
+                  {sig && guiaDe?.id !== p.id && (
+                    <button
+                      className="btn-principal h-10 px-4 text-sm"
+                      disabled={ocupado === p.id}
+                      onClick={() => (sig.estado === "enviado" ? abrirGuia(p, true) : cambiar(p, sig.estado))}
+                    >
                       {sig.texto}
                     </button>
                   )}

@@ -78,6 +78,8 @@ export type FilaPedido = {
   creado: string;
   comprobante?: string | null;
   comprobante_subido?: string | null;
+  guia?: string | null;
+  guia_clave?: string | null;
 };
 
 export const ESTADOS: { valor: EstadoPedido; texto: string; clase: string }[] = [

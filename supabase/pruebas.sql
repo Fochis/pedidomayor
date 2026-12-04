@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 28.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 29.
 
 do $$
 declare
@@ -291,6 +291,33 @@ begin
      and not has_table_privilege('anon', 'public.productos', 'trigger')
      and position('pm_exigir_limite' in pg_get_functiondef('public.registrar_comprobante'::regproc)) > 0 then ok := ok + 1;
   else fallas := fallas || E'\n- permisos sobrantes o comprobante sin límite'; end if;
+
+  -- ===== Prueba de seguridad (fase 29) =====
+  if not has_function_privilege('anon', 'public.pm_plan_de(uuid)', 'execute')
+     and not has_function_privilege('authenticated', 'public.pm_plan_de(uuid)', 'execute')
+     and not has_table_privilege('authenticated', 'public.tiendas', 'delete')
+     and (to_regprocedure('public.rls_auto_enable()') is null or not has_function_privilege('anon', 'public.rls_auto_enable()', 'execute'))
+  then ok := ok + 1; else fallas := fallas || E'\n- plan de tiendas o borrar tiendas abierto'; end if;
+  declare g uuid := gen_random_uuid(); begin
+    perform set_config('request.jwt.claims', json_build_object('sub', g, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    if public.pm_mi_plan(t) = 'gratis' and not public.pm_puede_subir_foto(g::text || '/a.jpg') then ok := ok + 1;
+    else fallas := fallas || E'\n- cuenta sin tienda ve el plan o sube fotos'; end if;
+    execute 'reset role';
+  end;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  if public.pm_puede_subir_foto(o::text || '/' || replace(gen_random_uuid()::text, '-', '') || '.jpg')
+     and not public.pm_puede_subir_foto(o::text || '/a.svg')
+     and not public.pm_puede_subir_foto(gen_random_uuid()::text || '/a.jpg') then ok := ok + 1;
+  else fallas := fallas || E'\n- reglas para subir fotos'; end if;
+  begin update public.tiendas set slug = 'fotos' where id = t; e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- link de tienda reservado aceptado'; end if;
+  begin
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor) values (t, 'Prueba fase 29', 'Prueba', 10, 8, 3);
+    e := 'pasó'; exception when others then e := sqlerrm; end;
+  if e = 'pasó' then ok := ok + 1; else fallas := fallas || E'\n- dueño no puede crear producto: ' || e; end if;
+  execute 'reset role';
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====
   perform set_config('request.jwt.claims', '', true);

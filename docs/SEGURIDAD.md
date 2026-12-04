@@ -157,6 +157,14 @@ Además de los formularios, la base rechaza: logo o foto que no sea de nuestro b
 - **Subir comprobante:** 20 por hora por conexión.
 - `search_path` fijo en `pm_horario_valido`, `pm_html`, `pm_limite_miembros`, `pm_limite_productos`, `pm_limpiar_texto`; quitados TRUNCATE/TRIGGER/REFERENCES a `anon` y `authenticated`.
 
+## Prueba de seguridad (fase 29, 4/12/2026)
+Ataques a la app publicada sin cuenta y a la base con cada rol (scripts fuera del repositorio; todo dentro de transacciones que se deshacen, sin crear pedidos ni correos). Todo bloqueado salvo lo que se arregló:
+- **Plan de cualquier tienda** visible con `pm_plan_de`: ahora solo de uso interno; el control de productos usa `pm_mi_plan` (solo el equipo).
+- **Fotos**: antes cualquier cuenta, aunque no tuviera tienda, podía subir imágenes a su carpeta sin límite. Ahora `pm_puede_subir_foto`: solo dueño o ayudante, en su propia carpeta, nombre de imagen válido y tope de `2 × productos del plan + 20` fotos.
+- **Links reservados** (`admin`, `panel`, `fotos`…): además del formulario, la base los rechaza (`tiendas_slug_libre`). Si se agrega una ruta nueva en `src/app`, sumarla a `SLUGS_RESERVADOS` (db.ts) y a esa regla.
+- Quitado el permiso DELETE en `tiendas` y la ejecución de `rls_auto_enable` para la app.
+- Revisado y bien: redirecciones solo internas, `/api/ubicacion` solo sigue links de Google, sin `dangerouslySetInnerHTML`, correos con todo el texto escapado (`pm_html`), sin secretos en el JavaScript público, sin mapas de código.
+
 ## Pendiente antes del lanzamiento real
 
 - Opcional: verificación en dos pasos (MFA) para los dueños.

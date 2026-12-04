@@ -43,7 +43,7 @@ describe("links de tienda", () => {
     expect(aSlug("x".repeat(60))).toHaveLength(40);
   });
   it("reserva las páginas de la app", () => {
-    for (const s of ["panel", "admin", "unirse", "entrar", "api"]) expect(SLUGS_RESERVADOS).toContain(s);
+    for (const s of ["panel", "admin", "unirse", "entrar", "api", "fotos"]) expect(SLUGS_RESERVADOS).toContain(s);
   });
 });
 

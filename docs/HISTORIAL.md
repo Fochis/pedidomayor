@@ -172,6 +172,11 @@
 - **Historial** (`/admin/historial`): pausas, cambios de plan, cobros y errores borrados, sin poder editarse.
 - Menú en la cabecera de Administración: Tiendas · Cobros · Historial · Errores.
 
+## Fase 29 — Prueba de seguridad completa
+- Se atacó la app publicada sin cuenta (104 pruebas: tablas, funciones, archivos, GraphQL, redirecciones, XSS, cabeceras, límites) y la base como extraño, ayudante, dueño, visitante y administrador (más de 100 intentos).
+- Arreglado: cualquiera podía saber si una tienda es Pro (`pm_plan_de`); cualquier cuenta sin tienda podía subir fotos sin límite; el dueño podía poner a su tienda un link reservado (`admin`, `panel`…); permiso sobrante para borrar tiendas; función interna de Supabase abierta.
+- Dependencias: PostCSS forzado a 8.5.34 (`overrides`); `npm audit` sin vulnerabilidades.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

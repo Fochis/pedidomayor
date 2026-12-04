@@ -162,7 +162,7 @@
 - La cuenta dueña de la tienda de ejemplo `textil` dejó de ser administrador: ahora es solo una tienda.
 - La base impide mezclar roles: un administrador no puede tener tienda ni ser ayudante, y viceversa.
 - El panel de tienda ya no muestra el enlace a Administración; el administrador entra directo a `/admin`.
-- Pendiente: crear la cuenta nueva de administrador y agregarla (ver BASE_DE_DATOS → `admins`).
+- Cuenta de administrador nueva (aparte, sin tienda) agregada el 4/12/2026. Se borraron dos cuentas sin uso (una con una tienda vacía).
 
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.

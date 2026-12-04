@@ -14,25 +14,11 @@ const seguridad = [
   },
 ];
 
-const SUPABASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
-
 const nextConfig: NextConfig = {
   poweredByHeader: false,
-  // Fotos de productos por nuestro dominio: Vercel las guarda en su caché (30 días) y no se
-  // gasta la transferencia gratis de Supabase en cada visita. Los nombres son únicos (UUID).
-  async rewrites() {
-    return SUPABASE ? [{ source: "/fotos/:ruta*", destination: `${SUPABASE}/storage/v1/object/public/fotos/:ruta*` }] : [];
-  },
   async headers() {
     return [
       { source: "/:path*", headers: seguridad },
-      {
-        source: "/fotos/:ruta*",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=604800, immutable" },
-          { key: "Vercel-CDN-Cache-Control", value: "max-age=2592000" },
-        ],
-      },
       // El service worker siempre se revisa en la red (para que los cambios lleguen rápido)
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
       // El panel tiene datos privados: que el navegador no lo guarde en caché

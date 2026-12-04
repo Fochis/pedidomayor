@@ -138,7 +138,7 @@
 ## Fase 24 — Más capacidad con los planes gratis
 - La app corre en São Paulo (`gru1`), junto a la base de datos: menos idas y vueltas por consulta.
 - El catálogo se guarda en caché 60 segundos (sin sesión, cliente público). Al guardar en el panel se actualiza al momento con `/api/refrescar`.
-- Las fotos se sirven por `/fotos/…` desde la caché de Vercel (30 días), así casi no se gasta la transferencia gratis de Supabase.
+- Las fotos se sirven por la ruta `/fotos/…` (Supabase las entrega con `no-cache`) y Vercel las guarda en su caché 30 días, así casi no se gasta la transferencia gratis de Supabase.
 - Hasta 60 pedidos por hora desde la misma conexión (oficinas y operadores móviles comparten conexión).
 - Prueba de carga antes del cambio: 30 visitas a la vez sin errores, ~1 s por página.
 

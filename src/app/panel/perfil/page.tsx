@@ -7,9 +7,21 @@ import { PLANES, planDe } from "@/lib/planes";
 export const metadata = { title: "Perfil · PedidoMayor" };
 
 export default async function PaginaPerfil() {
-  const { user, tienda, rol } = await exigirTienda();
+  const { supabase, user, tienda, rol } = await exigirTienda();
   const nombre = await obtenerMiNombre();
-  if (rol === "ayudante") return <CuentaAyudante tienda={tienda.nombre} correo={user.email ?? ""} usuarioId={user.id} miNombre={nombre} />;
+  if (rol === "ayudante") {
+    const { data: datos } = await supabase.from("perfiles").select("dni, celular").eq("usuario", user.id).maybeSingle();
+    return (
+      <CuentaAyudante
+        tienda={tienda.nombre}
+        correo={user.email ?? ""}
+        usuarioId={user.id}
+        miNombre={nombre}
+        miDni={datos?.dni ?? ""}
+        miCelular={datos?.celular ?? ""}
+      />
+    );
+  }
   const plan = planDe(tienda);
   return (
     <>

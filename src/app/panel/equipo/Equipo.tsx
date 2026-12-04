@@ -7,7 +7,7 @@ import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { SITIO } from "@/lib/sitio";
 import Aviso, { useAviso } from "../Aviso";
 
-export type Miembro = { usuario: string; correo: string; creado: string };
+export type Miembro = { usuario: string; correo: string; creado: string; nombre: string | null; dni: string | null; celular: string | null };
 export type Invitacion = { id: string; correo: string; codigo: string; expira: string };
 
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-PE", { day: "numeric", month: "long", timeZone: "America/Lima" });
@@ -133,10 +133,29 @@ export default function Equipo({ tienda, miembros, invitaciones, limite, plan, e
           <p className="tarjeta py-6 text-center text-suave">Todavía no tienes ayudantes.</p>
         ) : (
           miembros.map((m) => (
-            <div key={m.usuario} className="tarjeta flex flex-wrap items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="break-all font-semibold">{m.correo}</p>
-                <p className="text-xs text-suave" suppressHydrationWarning>Ayudante desde el {fecha(m.creado)}</p>
+            <div key={m.usuario} className="tarjeta flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0 flex-1 space-y-2">
+                <div>
+                  <p className="font-semibold">{m.nombre || "Sin nombre todavía"}</p>
+                  <p className="text-xs text-suave" suppressHydrationWarning>Ayudante desde el {fecha(m.creado)}</p>
+                </div>
+                <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
+                  <dt className="text-suave">DNI</dt>
+                  <dd className="font-semibold">{m.dni ?? "—"}</dd>
+                  <dt className="text-suave">Correo</dt>
+                  <dd className="break-all font-semibold">{m.correo}</dd>
+                  <dt className="text-suave">Celular</dt>
+                  <dd className="font-semibold">
+                    {m.celular ? (
+                      <a className="text-mag underline" href={`https://wa.me/51${m.celular}`} target="_blank" rel="noreferrer">
+                        {m.celular.replace(/(\d{3})(\d{3})(\d{3})/, "$1 $2 $3")}
+                      </a>
+                    ) : "—"}
+                  </dd>
+                </dl>
+                {(!m.dni || !m.celular || !m.nombre) && (
+                  <p className="rounded-lg bg-corn-claro p-2 text-xs text-cafe">Aún no completó sus datos. Se le pide al entrar a su panel.</p>
+                )}
               </div>
               <button className="h-10 rounded-xl border border-mag/30 px-4 text-sm font-semibold text-mag hover:bg-mag/5" onClick={() => quitar(m)}>Quitar</button>
             </div>

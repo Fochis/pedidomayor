@@ -3,17 +3,17 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 20.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 21.
 
 do $$
 declare
-  t uuid; o uuid; tp int; h uuid; x uuid; he text; cod text; m int; n int; b boolean; e text;
+  t uuid; o uuid; tp int; h uuid; x uuid; he text; cod text; m int; n int; b boolean; hc boolean; e text;
   ok int := 0; fallas text := '';
   esc jsonb := '[{"desde":100,"precio":10},{"desde":50,"precio":11}]';
 begin
   select id, dueno into t, o from public.tiendas where slug = 'textil';
   if t is null then raise exception 'PRUEBAS FALLARON: no existe la tienda textil'; end if;
-  select u.id, u.email into h, he from auth.users u
+  select u.id, u.email, u.email_confirmed_at is not null into h, he, hc from auth.users u
     where not exists (select 1 from public.tiendas where dueno = u.id)
       and not exists (select 1 from public.miembros where usuario = u.id)
       and not exists (select 1 from public.admins where usuario = u.id) limit 1;
@@ -108,7 +108,9 @@ begin
 
     perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
     execute 'set local role authenticated';
-    if (select codigo from public.mi_invitacion()) = cod then ok := ok + 1; else fallas := fallas || E'
+    -- el panel encuentra la invitación solo si el correo ya está confirmado
+    if (select codigo from public.mi_invitacion()) is not distinct from
+       (case when hc then cod end) then ok := ok + 1; else fallas := fallas || E'
 - el panel no encuentra la invitación'; end if;
     perform public.aceptar_invitacion(cod);
     select count(*) into n from public.pedidos where tienda_id = t;
@@ -123,6 +125,26 @@ begin
     if e like 'solo el due%' then ok := ok + 1; else fallas := fallas || E'\n- ayudante invita: ' || e; end if;
     if public.pm_mismo_equipo(o::text) then ok := ok + 1; else fallas := fallas || E'\n- mismo equipo'; end if;
     execute 'reset role';
+
+    -- Datos del ayudante (fase 21): los guarda él, los ve solo su dueño
+    perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    insert into public.perfiles (usuario, nombre, dni, celular) values (h, 'Ayudante Prueba', '12345678', '987654321')
+      on conflict (usuario) do update set nombre = excluded.nombre, dni = excluded.dni, celular = excluded.celular;
+    begin update public.perfiles set dni = '123' where usuario = h; e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- DNI inválido aceptado'; end if;
+    execute 'reset role';
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    if exists (select 1 from public.mi_equipo() where usuario = h and dni = '12345678' and celular = '987654321') then ok := ok + 1;
+    else fallas := fallas || E'\n- el dueño no ve los datos del ayudante'; end if;
+    execute 'reset role';
+    if x is not null then
+      perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true);
+      execute 'set local role authenticated';
+      if not exists (select 1 from public.mi_equipo() where usuario = h) then ok := ok + 1; else fallas := fallas || E'\n- otra persona ve los datos del ayudante'; end if;
+      execute 'reset role';
+    end if;
 
     perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
     execute 'set local role authenticated';

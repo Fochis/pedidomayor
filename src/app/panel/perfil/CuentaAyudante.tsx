@@ -8,20 +8,32 @@ import EliminarCuenta from "@/components/EliminarCuenta";
 import Aviso, { useAviso } from "../Aviso";
 
 // "Mi cuenta" para un ayudante: su nombre, contraseña y salir de la tienda.
-export default function CuentaAyudante({ tienda, correo, usuarioId, miNombre }: { tienda: string; correo: string; usuarioId: string; miNombre: string }) {
+type Props = { tienda: string; correo: string; usuarioId: string; miNombre: string; miDni: string; miCelular: string };
+
+export default function CuentaAyudante({ tienda, correo, usuarioId, miNombre, miDni, miCelular }: Props) {
   const router = useRouter();
   const supabase = crearClienteNavegador();
   const { aviso, mostrar } = useAviso();
   const [nombre, setNombre] = useState(miNombre);
+  const [dni, setDni] = useState(miDni);
+  const [celular, setCelular] = useState(miCelular);
+  const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const sinCambios = nombre.trim() === miNombre.trim() && dni === miDni && celular === miCelular;
 
-  async function guardarNombre(e: React.FormEvent) {
+  async function guardarDatos(e: React.FormEvent) {
     e.preventDefault();
+    setError("");
+    if (nombre.trim().split(/\s+/).length < 2) return setError("Escribe tu nombre y apellido.");
+    if (!/^\d{8}$/.test(dni)) return setError("El DNI debe tener 8 dígitos.");
+    if (!/^9\d{8}$/.test(celular)) return setError("El celular debe tener 9 dígitos y empezar con 9.");
     setGuardando(true);
-    const { error } = await supabase.from("perfiles").upsert({ usuario: usuarioId, nombre: nombre.trim() || null, actualizado: new Date().toISOString() });
+    const { error } = await supabase
+      .from("perfiles")
+      .upsert({ usuario: usuarioId, nombre: nombre.trim(), dni, celular, actualizado: new Date().toISOString() });
     setGuardando(false);
-    if (error) return mostrar("No se pudo guardar tu nombre");
-    mostrar("Nombre guardado ✅");
+    if (error) return setError("No se pudieron guardar tus datos. Inténtalo otra vez.");
+    mostrar("Datos guardados ✅");
     router.refresh();
   }
 
@@ -40,12 +52,27 @@ export default function CuentaAyudante({ tienda, correo, usuarioId, miNombre }: 
         <p className="mt-1 text-suave">Ayudas en <b>{tienda}</b>: puedes atender pedidos, productos y clientes. Los datos del negocio los cambia el dueño.</p>
       </div>
       <section className="tarjeta space-y-4">
-        <form onSubmit={guardarNombre} className="space-y-2">
+        <form onSubmit={guardarDatos} className="space-y-3">
+          <div>
+            <h2 className="font-display text-lg font-extrabold">Tus datos</h2>
+            <p className="text-xs text-suave">Los ve solo el dueño de {tienda}, para saber quién atiende sus pedidos. Nadie más los ve.</p>
+          </div>
           <label className="campo">
-            Tu nombre
-            <input maxLength={80} value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Para saludarte en el panel" />
+            Nombre y apellido
+            <input required maxLength={80} autoComplete="name" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Ej.: María Quispe Mamani" />
           </label>
-          <button className="btn-secundario h-10 text-sm" disabled={guardando || nombre.trim() === miNombre.trim()}>{guardando ? "Guardando…" : "Guardar nombre"}</button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="campo">
+              DNI
+              <input required inputMode="numeric" maxLength={8} value={dni} onChange={(e) => setDni(e.target.value.replace(/\D/g, ""))} placeholder="8 dígitos" />
+            </label>
+            <label className="campo">
+              Celular
+              <input required inputMode="numeric" maxLength={9} autoComplete="tel-national" value={celular} onChange={(e) => setCelular(e.target.value.replace(/\D/g, ""))} placeholder="9XX XXX XXX" />
+            </label>
+          </div>
+          {error && <p className="aviso-error" role="alert">{error}</p>}
+          <button className="btn-principal h-11 w-full" disabled={guardando || sinCambios}>{guardando ? "Guardando…" : "Guardar mis datos"}</button>
         </form>
         <div className="rounded-xl bg-crema p-3 text-sm">
           <p className="font-semibold text-suave">Correo para entrar</p>

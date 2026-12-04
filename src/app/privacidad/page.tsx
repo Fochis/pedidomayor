@@ -27,6 +27,7 @@ export default function Privacidad() {
         <li>Correo y contraseña para entrar (la contraseña se guarda cifrada; nadie, ni nosotros, puede leerla).</li>
         <li>Datos del negocio que decides mostrar en tu catálogo: nombre, WhatsApp, logo, ciudad, horario, dirección, RUC, formas de pago y agencias. <b>Estos son públicos</b> para que tus clientes te encuentren.</li>
         <li>Tu nombre personal (opcional) es privado: solo se usa para saludarte en tu panel.</li>
+        <li><b>Si eres ayudante de una tienda:</b> te pedimos nombre y apellido, DNI y celular. Solo los ve el dueño de esa tienda, para saber quién atiende sus pedidos. Deja de verlos cuando dejas de ser su ayudante, y se borran si eliminas tu cuenta.</li>
       </ul>
 
       <h2>3. Datos que quedan en tu navegador</h2>

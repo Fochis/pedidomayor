@@ -118,6 +118,11 @@
 - Si quien fue invitado entra sin pasar por el enlace (otro equipo, después de recuperar su contraseña), el panel le muestra "Te invitaron a ayudar en …" con el botón para aceptar, en vez de solo "Creemos tu tienda".
 - El registro avisa si el correo ya tiene cuenta (antes decía "Revisa tu correo" y no llegaba nada).
 
+## Fase 21 — Datos de los ayudantes
+- El ayudante llena nombre y apellido, DNI y celular en **Mi cuenta**; mientras falten, el panel le muestra un aviso.
+- El dueño los ve en **Equipo** (celular con enlace a WhatsApp). Nadie más los ve, y dejan de verse si el ayudante sale del equipo.
+- `supabase/pruebas.sql`: 41 comprobaciones.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

@@ -70,15 +70,32 @@ export function estadoAhora(s: Semana, fecha = new Date()): { abierto: boolean; 
 // Ubicación: acepta "lat, lng" o un link de Google Maps (…/@-12.05,-77.04,17z o ?q=-12.05,-77.04)
 export function leerUbicacion(texto: string): { lat: number; lng: number } | null {
   const t = decodeURIComponent(texto.trim());
+  // !3d…!4d es el punto exacto del lugar; @… es el centro de la pantalla (va después)
   const m =
-    t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) ??
     t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) ??
+    t.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/) ??
     t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) ??
     t.match(/^(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)$/);
   if (!m) return null;
   const lat = Number(m[1]);
   const lng = Number(m[2]);
   return enPeru(lat, lng) ? { lat: redondear(lat), lng: redondear(lng) } : null;
+}
+
+// Links cortos de Google Maps (maps.app.goo.gl/…): hay que abrirlos para ver el punto
+const HOSTS_CORTOS = ["maps.app.goo.gl", "goo.gl"];
+const HOSTS_GOOGLE = /^(www\.|maps\.)?google\.[a-z.]{2,6}$/;
+
+export function tipoDeLink(texto: string): "corto" | "google" | null {
+  try {
+    const u = new URL(texto.trim());
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (HOSTS_CORTOS.includes(u.hostname) && (u.hostname !== "goo.gl" || u.pathname.startsWith("/maps"))) return "corto";
+    if (HOSTS_GOOGLE.test(u.hostname)) return "google";
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function enPeru(lat: number, lng: number) {

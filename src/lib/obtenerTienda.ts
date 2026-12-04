@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { buscarTienda } from "./tiendas";
-import { aTienda, type FilaProducto, type FilaTienda } from "./db";
+import { aTienda, type FilaProducto, type FilaSucursal, type FilaTienda } from "./db";
 import { crearClienteServidor } from "./supabase/servidor";
 
 // Busca una tienda: primero la de ejemplo, luego en la base de datos.
@@ -17,5 +17,9 @@ export const obtenerTienda = cache(async (slug: string) => {
     .eq("activo", true)
     .order("creado")
     .returns<FilaProducto[]>();
-  return aTienda(tienda, productos ?? []);
+  const { data: sucursales } =
+    tienda.tipo_local === "fisica"
+      ? await supabase.from("sucursales").select("*").eq("tienda_id", tienda.id).order("orden").returns<FilaSucursal[]>()
+      : { data: [] as FilaSucursal[] };
+  return aTienda(tienda, productos ?? [], sucursales ?? []);
 });

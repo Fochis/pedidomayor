@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoAhora, hora12, leerUbicacion, resumirSemana, semanaValida, type Semana } from "@/lib/horario";
+import { estadoAhora, hora12, leerUbicacion, resumirSemana, semanaValida, tipoDeLink, type Semana } from "@/lib/horario";
 
 const lv = { abre: "08:00", cierra: "22:00" };
 const sab = { abre: "09:00", cierra: "14:00" };
@@ -46,5 +46,22 @@ describe("ubicación", () => {
   it("rechaza lo que no es un punto en el Perú", () => {
     expect(leerUbicacion("hola")).toBeNull();
     expect(leerUbicacion("40.4168, -3.7038")).toBeNull(); // Madrid
+  });
+
+  it("prefiere el punto del lugar (!3d!4d) sobre el centro de la pantalla (@)", () => {
+    const link = "https://www.google.com/maps/place/Tienda/@-15.49,-70.13,17z/data=!3m1!4b1!4m6!3m5!1s0x0:0x0!8m2!3d-15.4891047!4d-70.1254099";
+    expect(leerUbicacion(link)).toEqual({ lat: -15.489105, lng: -70.12541 });
+  });
+
+  it("reconoce los links de Google Maps y nada más", () => {
+    expect(tipoDeLink("https://maps.app.goo.gl/vEDELdDT8RzbLuQo8")).toBe("corto");
+    expect(tipoDeLink("https://goo.gl/maps/abc")).toBe("corto");
+    expect(tipoDeLink("https://goo.gl/otra-cosa")).toBeNull();
+    expect(tipoDeLink("https://www.google.com/maps/@-15.48,-70.12,17z")).toBe("google");
+    expect(tipoDeLink("https://www.google.com.pe/maps")).toBe("google");
+    expect(tipoDeLink("https://google.com.malo.net/maps")).toBeNull();
+    expect(tipoDeLink("https://ejemplo.com/maps.app.goo.gl")).toBeNull();
+    expect(tipoDeLink("javascript:alert(1)")).toBeNull();
+    expect(tipoDeLink("hola")).toBeNull();
   });
 });

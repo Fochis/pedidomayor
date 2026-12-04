@@ -1,7 +1,7 @@
 "use client";
 
 import InstalarApp from "./InstalarApp";
-import InfoTienda, { ChipAbierto } from "./InfoTienda";
+import InfoTienda, { ChipAbierto, sucursalesDe } from "./InfoTienda";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TEMA_BASE, variablesTema } from "@/lib/tema";
@@ -26,6 +26,7 @@ function iniciales(nombre: string) {
 
 export default function Catalogo({ tienda }: { tienda: Tienda }) {
   const claveCarrito = `carrito:${tienda.slug}`;
+  const locales = sucursalesDe(tienda).length;
   const tema = tienda.tema ?? TEMA_BASE;
   const [carrito, setCarrito] = useState<Carrito>({});
   const [busqueda, setBusqueda] = useState("");
@@ -178,8 +179,12 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
             <li className="chip">🚚 Envíos a todo el Perú</li>
             <li className="chip">💳 {tienda.pagos.join(" · ")}</li>
             {tienda.ciudad && <li className="chip">📍 {tienda.ciudad}</li>}
-            {tienda.tipoLocal === "fisica" && tienda.direccion ? (
-              <li className="chip"><a href="#ubicacion" className="underline-offset-2 hover:underline">🏬 Tienda física · ver ubicación</a></li>
+            {locales > 0 ? (
+              <li className="chip">
+                <a href="#ubicacion" className="underline-offset-2 hover:underline">
+                  {locales > 1 ? `🏬 ${locales} tiendas físicas · ver ubicaciones` : "🏬 Tienda física · ver ubicación"}
+                </a>
+              </li>
             ) : (
               <li className="chip">🛒 Tienda virtual</li>
             )}

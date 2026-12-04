@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 21.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 23.
 
 do $$
 declare
@@ -157,6 +157,25 @@ begin
     execute 'reset role';
   end if;
 
+  -- ===== Sucursales (fase 23) =====
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  perform public.guardar_sucursales('[{"nombre":"Principal","direccion":"Jr. Prueba 123","lat":-15.49,"lng":-70.13},{"direccion":"Av. Prueba 456, puesto 2"}]'::jsonb);
+  begin perform public.guardar_sucursales('[{"direccion":"x"}]'::jsonb); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- sucursal sin dirección aceptada'; end if;
+  begin insert into public.sucursales (tienda_id, direccion) values (t, 'Calle colada 1'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- se insertan sucursales sin la función'; end if;
+  execute 'reset role';
+  if (select count(*) from public.sucursales where tienda_id = t) = 2
+     and (select direccion from public.tiendas where id = t) = 'Jr. Prueba 123' then ok := ok + 1;
+  else fallas := fallas || E'\n- las sucursales no se guardaron bien'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  execute 'set local role anon';
+  begin perform public.guardar_sucursales('[]'::jsonb); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante cambia sucursales'; end if;
+  if (select count(*) from public.sucursales where tienda_id = t) = 2 then ok := ok + 1; else fallas := fallas || E'\n- el catálogo no ve las sucursales'; end if;
+  execute 'reset role';
+
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====
   perform set_config('request.jwt.claims', '', true);
   execute 'set local role anon';
@@ -169,7 +188,8 @@ begin
   perform public.eliminar_mi_cuenta();
   execute 'reset role';
   if not exists (select 1 from auth.users where id = o) and not exists (select 1 from public.tiendas where id = t)
-     and not exists (select 1 from public.productos where tienda_id = t) and not exists (select 1 from public.pedidos where tienda_id = t) then ok := ok + 1;
+     and not exists (select 1 from public.productos where tienda_id = t) and not exists (select 1 from public.pedidos where tienda_id = t)
+     and not exists (select 1 from public.sucursales where tienda_id = t) then ok := ok + 1;
   else fallas := fallas || E'\n- la cuenta no se borró completa'; end if;
   if x is null or exists (select 1 from auth.users where id = x) then ok := ok + 1; else fallas := fallas || E'\n- se borró otra cuenta'; end if;
 

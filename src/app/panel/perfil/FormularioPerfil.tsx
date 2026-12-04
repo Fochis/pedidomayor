@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
-import { AGENCIAS_OPCIONES, PAGOS_OPCIONES, type FilaTienda } from "@/lib/db";
+import { AGENCIAS_OPCIONES, PAGOS_OPCIONES, type FilaSucursal, type FilaTienda } from "@/lib/db";
 import { CIUDADES } from "@/lib/tiendas";
 import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
 import CambiarClave from "@/components/CambiarClave";
@@ -13,13 +13,23 @@ import TarjetaLink from "../TarjetaLink";
 import { armarTema, variablesTema } from "@/lib/tema";
 import { resumirSemana, semanaVacia, semanaValida, type Semana } from "@/lib/horario";
 import EditorHorario from "./EditorHorario";
-import EditorUbicacion, { type Ubicacion } from "./EditorUbicacion";
+import EditorUbicacion, { sucursalVacia, type Sucursal, type Ubicacion } from "./EditorUbicacion";
 
-type Props = { tienda: FilaTienda; correo: string; usuarioId: string; miNombre: string };
+type Props = { tienda: FilaTienda; correo: string; usuarioId: string; miNombre: string; sucursales: FilaSucursal[] };
+
+const aPunto = (lat: unknown, lng: unknown) => (lat != null && lng != null ? { lat: Number(lat), lng: Number(lng) } : null);
+
+function sucursalesIniciales(tienda: FilaTienda, filas: FilaSucursal[]): Sucursal[] {
+  if (filas.length)
+    return filas.map((s) => ({ nombre: s.nombre ?? "", direccion: s.direccion, referencia: s.referencia ?? "", punto: aPunto(s.lat, s.lng) }));
+  if (tienda.direccion)
+    return [{ nombre: "", direccion: tienda.direccion, referencia: tienda.referencia ?? "", punto: aPunto(tienda.ubicacion_lat, tienda.ubicacion_lng) }];
+  return [sucursalVacia()];
+}
 
 const alternar = (lista: string[], valor: string) => (lista.includes(valor) ? lista.filter((x) => x !== valor) : [...lista, valor]);
 
-export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }: Props) {
+export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, sucursales }: Props) {
   const router = useRouter();
   const supabase = crearClienteNavegador();
   const { aviso, mostrar } = useAviso();
@@ -30,12 +40,10 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
   const [semana, setSemana] = useState<Semana>(semanaValida(tienda.horario_semana) ? tienda.horario_semana : semanaVacia());
   const [mostrarHorario, setMostrarHorario] = useState(!!tienda.horario_semana || !!tienda.horario);
   const horario = mostrarHorario ? resumirSemana(semana) : "";
-  const [ubicacion, setUbicacion] = useState<Ubicacion>({
+  const [ubicacion, setUbicacion] = useState<Ubicacion>(() => ({
     tipo: tienda.tipo_local ?? (tienda.direccion ? "fisica" : "virtual"),
-    direccion: tienda.direccion ?? "",
-    referencia: tienda.referencia ?? "",
-    punto: tienda.ubicacion_lat != null && tienda.ubicacion_lng != null ? { lat: Number(tienda.ubicacion_lat), lng: Number(tienda.ubicacion_lng) } : null,
-  });
+    sucursales: sucursalesIniciales(tienda, sucursales),
+  }));
   const [ruc, setRuc] = useState(tienda.ruc ?? "");
   const [celular, setCelular] = useState(tienda.whatsapp.slice(2));
   const [pagos, setPagos] = useState(tienda.pagos);
@@ -70,7 +78,11 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
     if (!/^9\d{8}$/.test(numero)) return setError("El WhatsApp debe tener 9 dígitos y empezar con 9.");
     if (mostrarHorario && !semanaValida(semana)) return setError("Revisa el horario: la hora de cierre debe ser después de la de apertura.");
     const fisica = ubicacion.tipo === "fisica";
-    if (fisica && ubicacion.direccion.trim().length < 5) return setError("Escribe la dirección de tu tienda física.");
+    const locales = ubicacion.sucursales;
+    if (fisica && !locales.length) return setError("Agrega al menos una dirección de tu tienda física.");
+    const sinDireccion = fisica ? locales.findIndex((s) => s.direccion.trim().length < 5) : -1;
+    if (sinDireccion >= 0)
+      return setError(locales.length > 1 ? `Escribe la dirección de la sucursal ${sinDireccion + 1}.` : "Escribe la dirección de tu tienda física.");
     if (rucLimpio && !/^(10|15|17|20)\d{9}$/.test(rucLimpio)) return setError("El RUC debe tener 11 dígitos y empezar con 10, 15, 17 o 20.");
     if (!pagos.length) return setError("Elige al menos una forma de pago.");
     if (!agencias.length) return setError("Elige al menos una agencia de envío.");
@@ -99,10 +111,6 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
         horario: horario || null,
         horario_semana: mostrarHorario ? semana : null,
         tipo_local: ubicacion.tipo,
-        direccion: fisica ? ubicacion.direccion.trim() : null,
-        referencia: fisica ? ubicacion.referencia.trim() || null : null,
-        ubicacion_lat: fisica ? ubicacion.punto?.lat ?? null : null,
-        ubicacion_lng: fisica ? ubicacion.punto?.lng ?? null : null,
         ruc: rucLimpio || null,
         whatsapp: `51${numero}`,
         pagos,
@@ -110,8 +118,23 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
         logo_url: logoUrl,
       })
       .eq("id", tienda.id);
+    // Sucursales: se guardan todas juntas (la primera también queda como dirección principal)
+    const resSucursales = error
+      ? null
+      : await supabase.rpc("guardar_sucursales", {
+          p: fisica
+            ? locales.map((s) => ({
+                nombre: locales.length > 1 ? s.nombre.trim() : "",
+                direccion: s.direccion.trim(),
+                referencia: s.referencia.trim(),
+                lat: s.punto?.lat ?? null,
+                lng: s.punto?.lng ?? null,
+              }))
+            : [],
+        });
     setGuardando(false);
     if (error) return setError("No se pudo guardar. Revisa los datos e inténtalo otra vez.");
+    if (resSucursales?.error) return setError("Se guardó el perfil, pero no las direcciones. Revísalas e inténtalo otra vez.");
 
     const anterior = rutaDeFoto(tienda.logo_url);
     if (logo && anterior) await supabase.storage.from("fotos").remove([anterior]);
@@ -219,7 +242,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
                 <input inputMode="numeric" maxLength={11} value={ruc} onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))} placeholder="11 dígitos" />
               </label>
               <EditorHorario semana={semana} alCambiar={setSemana} mostrar={mostrarHorario} alMostrar={setMostrarHorario} anterior={tienda.horario_semana ? null : tienda.horario} />
-              <EditorUbicacion valor={ubicacion} alCambiar={setUbicacion} ciudad={ciudad} />
+              <EditorUbicacion valor={ubicacion} alCambiar={setUbicacion} ciudad={ciudad} alCiudad={setCiudad} />
             </div>
           </section>
 

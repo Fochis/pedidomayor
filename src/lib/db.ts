@@ -33,6 +33,21 @@ export type FilaTienda = {
   plan_solicitado?: string | null;
 };
 
+// Sucursales de una tienda física (fase 23)
+export type FilaSucursal = {
+  id: string;
+  tienda_id: string;
+  nombre: string | null;
+  direccion: string;
+  referencia: string | null;
+  lat: number | string | null;
+  lng: number | string | null;
+  orden: number;
+};
+
+const punto = (lat: number | string | null | undefined, lng: number | string | null | undefined) =>
+  lat != null && lng != null ? { lat: Number(lat), lng: Number(lng) } : undefined;
+
 export type FilaProducto = {
   id: string;
   tienda_id: string;
@@ -127,8 +142,22 @@ export function aProducto(f: FilaProducto, i: number): Producto {
   };
 }
 
-export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
+export function aTienda(t: FilaTienda, productos: FilaProducto[], sucursales: FilaSucursal[] = []): Tienda {
+  const fisica = t.tipo_local === "fisica";
+  const lista = fisica
+    ? sucursales.length
+      ? [...sucursales].sort((a, b) => a.orden - b.orden).map((s) => ({
+          nombre: s.nombre ?? undefined,
+          direccion: s.direccion,
+          referencia: s.referencia ?? undefined,
+          ubicacion: punto(s.lat, s.lng),
+        }))
+      : t.direccion
+        ? [{ direccion: t.direccion, referencia: t.referencia ?? undefined, ubicacion: punto(t.ubicacion_lat, t.ubicacion_lng) }]
+        : []
+    : [];
   return {
+    sucursales: lista,
     slug: t.slug,
     nombre: t.nombre,
     pausada: t.pausada ?? false,
@@ -144,10 +173,7 @@ export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
     tipoLocal: t.tipo_local ?? "virtual",
     direccion: t.tipo_local === "fisica" ? t.direccion ?? undefined : undefined,
     referencia: t.tipo_local === "fisica" ? t.referencia ?? undefined : undefined,
-    ubicacion:
-      t.tipo_local === "fisica" && t.ubicacion_lat != null && t.ubicacion_lng != null
-        ? { lat: Number(t.ubicacion_lat), lng: Number(t.ubicacion_lng) }
-        : undefined,
+    ubicacion: fisica ? punto(t.ubicacion_lat, t.ubicacion_lng) : undefined,
     tema: armarTema({ principal: t.color_principal, acento: t.color_acento, fondo: t.color_fondo, cabecera: t.estilo_cabecera }),
   };
 }

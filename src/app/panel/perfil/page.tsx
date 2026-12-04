@@ -3,6 +3,7 @@ import Link from "next/link";
 import FormularioPerfil from "./FormularioPerfil";
 import CuentaAyudante from "./CuentaAyudante";
 import { PLANES, planDe } from "@/lib/planes";
+import type { FilaSucursal } from "@/lib/db";
 
 export const metadata = { title: "Perfil · PedidoMayor" };
 
@@ -23,6 +24,7 @@ export default async function PaginaPerfil() {
     );
   }
   const plan = planDe(tienda);
+  const { data: sucursales } = await supabase.from("sucursales").select("*").eq("tienda_id", tienda.id).order("orden").returns<FilaSucursal[]>();
   return (
     <>
       <div className="contenedor pt-6 lg:hidden">
@@ -37,7 +39,7 @@ export default async function PaginaPerfil() {
           </Link>
         </div>
       </div>
-      <FormularioPerfil tienda={tienda} correo={user.email ?? ""} usuarioId={user.id} miNombre={nombre} />
+      <FormularioPerfil tienda={tienda} correo={user.email ?? ""} usuarioId={user.id} miNombre={nombre} sucursales={sucursales ?? []} />
     </>
   );
 }

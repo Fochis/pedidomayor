@@ -129,6 +129,12 @@
 - Catálogo: chip "Abierto ahora / Cerrado · abre …" con la hora de Lima, chip de tienda física o virtual, y sección "Dónde estamos" con mapa, botón "Cómo llegar" y horario de la semana.
 - Se permite la ubicación del navegador solo en nuestra propia página (`Permissions-Policy: geolocation=(self)`).
 
+## Fase 23 — Sucursales y dirección automática
+- Perfil: los links cortos de Google Maps (`maps.app.goo.gl/…`) ya se reconocen. Al pegar el link o tocar *Estoy aquí*, se completa sola la dirección (calle y zona) y la ciudad si estaba vacía.
+- Ruta `/api/ubicacion` (solo con sesión): abre el link corto siguiendo solo dominios de Google y busca la dirección con OpenStreetMap (Nominatim, gratis, sin claves).
+- Tiendas físicas con varias sucursales (hasta 10), cada una con nombre, dirección, referencia y mapa. El catálogo muestra todas con su botón *Cómo llegar*.
+- `supabase/pruebas.sql`: 46 comprobaciones.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
@@ -136,7 +142,7 @@
 - [x] Correo de contacto en `src/lib/legal.ts`.
 - [ ] Revisión legal de los textos de términos y privacidad.
 - [ ] Nombre o razón social del responsable de los datos en la Política de privacidad.
-- [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push (pasos en DESPLIEGUE §9).
+- [x] Conectar el repositorio de GitHub a Vercel para publicar con cada push (pasos en DESPLIEGUE §9).
 - [x] Pruebas automáticas y registro de errores (fase 18).
 - [x] Exportar pedidos a Excel (fase 12).
 - [x] Notificación al dueño cuando llega un pedido nuevo (fase 8).

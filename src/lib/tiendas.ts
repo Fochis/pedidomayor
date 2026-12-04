@@ -27,6 +27,8 @@ export type Variante = {
   stock?: number | null;
 };
 
+export type SucursalTienda = { nombre?: string; direccion: string; referencia?: string; ubicacion?: { lat: number; lng: number } };
+
 export type Tienda = {
   slug: string; // aparece en el link: /textiles-ejemplo
   nombre: string;
@@ -43,6 +45,7 @@ export type Tienda = {
   direccion?: string;
   referencia?: string;
   ubicacion?: { lat: number; lng: number };
+  sucursales?: SucursalTienda[]; // tiendas físicas, la primera es la principal (fase 23)
   tema?: Tema; // colores elegidos por el negocio
   demo?: boolean; // tienda de demostración: el pedido no llega a ninguna tienda real
   pausada?: boolean; // pausada por el administrador: no muestra el catálogo

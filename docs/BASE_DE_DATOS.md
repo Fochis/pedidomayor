@@ -10,6 +10,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 2 | `supabase/fase4.sql` | Perfil del negocio, stock, tabla `pedidos`, función `registrar_pedido` y trigger de stock |
 | 3 | `supabase/fase4b.sql` | Tabla privada `perfiles` |
 | 4 | `supabase/fase5.sql` | Colores del catálogo de cada tienda |
+| 5 | `supabase/fase6.sql` | Freno a pedidos falsos: tabla `pedidos_limite`, validación de datos y límites en `registrar_pedido`; borra los pedidos de ejemplo `EJ…` |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -82,6 +83,13 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 - `security definer`, ejecutable por visitantes.
 - Busca la tienda, recorre los productos (solo activos y de esa tienda), **calcula precios y totales en el servidor** (ignora cualquier precio enviado por el navegador), limita cantidades y textos, e inserta el pedido con estado `nuevo`.
 - Si el código ya existe para esa tienda, no duplica (`on conflict do nothing`).
+- **Desde la fase 6** también valida los datos del cliente en el servidor: nombre de 5 a 80 letras con nombre y apellido, celular peruano `9XXXXXXXX`, ciudad de 2 a 40 letras, y pago y agencia que la tienda realmente ofrece. No pide más de lo que hay en stock.
+- **Límites:** máximo 5 pedidos por celular por tienda en 1 hora, 15 por conexión en 1 hora y 300 por tienda al día. Si se pasa, responde `demasiados pedidos, intenta más tarde`.
+
+### `pedidos_limite` (privada, solo interna)
+- Guarda `tienda_id`, `celular`, `ip_huella` y la hora de cada pedido, **solo por 24 horas** (se borra sola).
+- `ip_huella` es un resumen SHA‑256 irreversible de la conexión: no se guarda la IP.
+- Nadie la puede leer desde la app (sin permisos para `anon` ni `authenticated`); solo la usa la función.
 
 ### Trigger `pedidos_stock` → `pedidos_ajustar_stock()`
 - Se ejecuta antes de cambiar `estado`.

@@ -46,6 +46,9 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 4. Cuando lo despaches: **Marcar como enviado**. Cuando llegue: **Marcar como entregado**.
 5. **Escribir al cliente** abre WhatsApp con un mensaje listo según el estado (pago recibido, enviado, listo para recoger).
 6. Si el pedido no va, toca **Cancelar** (si ya estaba pagado, el stock regresa). Puedes **Reabrir** un pedido cancelado.
+7. Si un pedido lleva **más de 2 días como Nuevo**, verás el aviso ⏳: escríbele al cliente para confirmar antes de separar la mercadería; si no responde, cancélalo.
+
+> Para evitar pedidos falsos, un mismo celular puede enviar como máximo 5 pedidos por hora a tu tienda.
 
 ## 7. Ver cómo va tu negocio (Resumen)
 - **Ventas confirmadas** de los últimos 30 días y cuánto subieron o bajaron frente a los 30 días anteriores.
@@ -63,6 +66,7 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - Si entraste desde otro celular o una cabina: **Perfil → Cerrar sesión en todos los equipos**.
 - Si fallas 5 veces la contraseña, espera unos segundos o usa *¿Olvidaste tu contraseña?*.
 - PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
+- Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 
 ## Preguntas frecuentes
 - **¿Se guarda el DNI de mis clientes?** No. Solo te llega en el mensaje de WhatsApp.

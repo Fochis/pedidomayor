@@ -179,6 +179,10 @@ export default function Inicio() {
         <div className="contenedor flex flex-col items-center justify-between gap-4 text-sm text-suave sm:flex-row">
           <Logo />
           <p>Aplicación en desarrollo para negocios mayoristas de todo el Perú.</p>
+          <nav className="flex gap-4 font-semibold" aria-label="Legal">
+            <Link href="/terminos" className="hover:text-mag">Términos de uso</Link>
+            <Link href="/privacidad" className="hover:text-mag">Privacidad</Link>
+          </nav>
         </div>
       </footer>
     </div>

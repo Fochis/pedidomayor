@@ -62,7 +62,7 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
         <p className="text-sm font-semibold text-suave">Ventas</p>
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Pedidos</h1>
         <p className="mt-1 max-w-2xl text-sm text-suave">
-          Aquí llegan los pedidos que tus clientes envían desde tu catálogo. Cuando confirmes el pago por WhatsApp, márcalo como <b>pagado</b>: el stock se descuenta solo.
+          Aquí llegan los pedidos que tus clientes envían desde tu catálogo. Cuando confirmes el pago por WhatsApp, márcalo como <b>pagado</b>: el stock se descuenta solo. Si un pedido no te llegó por WhatsApp, puede que el cliente no lo haya enviado: cancélalo.
         </p>
       </div>
 
@@ -121,6 +121,11 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
                   </div>
                 </div>
 
+                {p.estado === "nuevo" && Date.now() - new Date(p.creado).getTime() > 2 * 86_400_000 && (
+                  <p className="mt-2 rounded-lg bg-corn-claro px-3 py-2 text-xs text-cafe" suppressHydrationWarning>
+                    ⏳ Lleva más de 2 días sin confirmarse. Si no te llegó su WhatsApp, puede que el cliente no lo haya enviado: escríbele o cancélalo.
+                  </p>
+                )}
                 <button className="mt-2 text-sm font-semibold text-mag" onClick={() => setAbierto(ver ? null : p.id)} aria-expanded={ver}>
                   {ver ? "Ocultar detalle" : `Ver detalle (${p.items.length} productos)`}
                 </button>

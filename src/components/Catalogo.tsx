@@ -89,11 +89,12 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
     setCarrito((c) => ({ ...c, [id]: tope(id, n) }));
   };
 
-  const enlace = linkWhatsApp(tienda.whatsapp, mensajeWhatsApp(tienda, lineas, envio, codigo || undefined));
+  // En la demo no hay número: WhatsApp deja elegir a quién mandarlo (para ver cómo queda el mensaje)
+  const enlace = linkWhatsApp(tienda.demo ? "" : tienda.whatsapp, mensajeWhatsApp(tienda, lineas, envio, codigo || undefined));
 
   // Guarda el pedido para el panel del negocio (no bloquea el envío por WhatsApp)
   function registrar() {
-    if (!codigo) return;
+    if (!codigo || tienda.demo) return;
     crearClienteNavegador()
       .rpc("registrar_pedido", {
         p_slug: tienda.slug,
@@ -120,6 +121,11 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
 
   return (
     <div className="min-h-dvh bg-crema" style={variablesTema(tema)}>
+      {tienda.demo && (
+        <p className="bg-ink px-4 py-2 text-center text-sm text-white">
+          🧪 <b>Tienda de demostración.</b> Prueba todo con confianza: el pedido no se envía a ninguna tienda real.
+        </p>
+      )}
       {/* Cabecera de la tienda */}
       <header className={`relative overflow-hidden text-white ${tema.cabecera === "degradado" ? "bg-gradient-to-br from-mag to-mag-oscuro" : "bg-mag"}`}>
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10" aria-hidden="true" />
@@ -477,7 +483,10 @@ function ResumenPedido({ tienda, lineas, total, ahorro, envio, setEnvio, enlace,
       {intentado && !valido ? (
         <p className="text-center text-xs font-semibold text-mag-oscuro" role="alert">Completa tus datos para enviar el pedido.</p>
       ) : (
-        <p className="text-center text-xs text-suave">Se abrirá WhatsApp con tu pedido ya escrito. La tienda lo recibe y te confirma el pago y el envío.</p>
+        <p className="text-center text-xs text-suave">
+          Se abrirá WhatsApp con tu pedido ya escrito. La tienda lo recibe y te confirma el pago y el envío. Tus datos solo se usan para
+          atender este pedido (<a href="/privacidad" target="_blank" rel="noreferrer" className="font-semibold underline">privacidad</a>).
+        </p>
       )}
     </div>
   );

@@ -28,6 +28,7 @@ export type Tienda = {
   ciudad?: string;
   horario?: string;
   tema?: Tema; // colores elegidos por el negocio
+  demo?: boolean; // tienda de demostración: el pedido no llega a ninguna tienda real
 };
 
 export const CIUDADES = [
@@ -41,7 +42,8 @@ const tiendas: Tienda[] = [
     slug: "textiles-ejemplo",
     nombre: "Textiles Ejemplo",
     descripcion: "Catálogo mayorista · envíos a todo el Perú",
-    whatsapp: "51922238956",
+    whatsapp: "",
+    demo: true,
     pagos: ["Yape", "Plin", "Transferencia"],
     agencias: ["Shalom", "Olva Courier", "Marvisur", "Cruz del Sur Cargo", "Otra agencia"],
     productos: [

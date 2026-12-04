@@ -1,0 +1,52 @@
+# Respaldo semanal de la base de datos (tablas de PedidoMayor).
+# Para activarlo agrega el secreto SUPABASE_DB_URL en GitHub:
+#   Settings → Secrets and variables → Actions → New repository secret
+#   Valor: la cadena de conexión "Session pooler" de Supabase (Connect → Session pooler), con tu contraseña de la base de datos.
+# El archivo queda como "artifact" privado del repositorio durante 30 días.
+name: Respaldo de la base de datos
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # lunes 4:00 a. m. hora de Perú
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Revisar que exista el secreto
+        id: revisar
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::notice::Falta el secreto SUPABASE_DB_URL; no se hizo respaldo."
+            echo "omitir=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Instalar cliente de PostgreSQL 17
+        if: steps.revisar.outputs.omitir != '1'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Hacer el respaldo
+        if: steps.revisar.outputs.omitir != '1'
+        run: |
+          FECHA=$(date -u +%Y-%m-%d)
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --schema=public --no-owner --no-privileges --format=custom --file="pedidomayor-$FECHA.dump"
+          ls -lh pedidomayor-*.dump
+
+      - name: Guardar el respaldo
+        if: steps.revisar.outputs.omitir != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: respaldo-pedidomayor
+          path: pedidomayor-*.dump
+          retention-days: 30

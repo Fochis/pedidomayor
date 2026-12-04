@@ -27,6 +27,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 - **Diseño:** 12 plantillas de colores por rubro (ropa, calzado, abarrotes, ferretería, belleza, juguetes, tecnología…), colores a mano con revisión de legibilidad y vista previa en vivo.
 - **Perfil:** logo, datos del negocio, RUC, horario, pagos y agencias, vista previa del catálogo, nombre privado del dueño, cambio de contraseña.
 - Cuenta segura: contraseñas de 8+ caracteres con letras y números (validado también en Supabase), medidor de seguridad, límite de intentos, anti‑robots, contraseña actual para cambiarla, cerrar sesión en todos los equipos. Ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md).
+- Freno a pedidos falsos (validación en el servidor y límites por celular, conexión y tienda), términos de uso y privacidad, cron para que Supabase no se pause y copia semanal de la base de datos.
 
 ## Tecnologías
 

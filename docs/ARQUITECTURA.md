@@ -20,6 +20,8 @@ Navegador ──► Next.js (Vercel) ──► Supabase
 | `/nueva-clave` | Con sesión | Poner contraseña nueva después del correo de recuperación |
 | `/auth/confirmar` | API | Recibe el enlace del correo de Supabase y crea la sesión (solo redirige a rutas internas) |
 | `/salir` | API (POST) | Cierra sesión |
+| `/terminos`, `/privacidad` | Públicas | Términos de uso y política de privacidad (Ley 29733) |
+| `/api/salud` | API (GET) | Consulta mínima a la base de datos; la llama el cron diario de Vercel para que Supabase no se pause |
 | `/panel` | Con sesión | Resumen (dashboard). Si el usuario no tiene tienda, muestra el formulario para crearla |
 | `/panel/pedidos` | Con sesión | Lista y estados de pedidos |
 | `/panel/productos` | Con sesión | Productos y stock |

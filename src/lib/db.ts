@@ -110,7 +110,7 @@ export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
 }
 
 // Links que no pueden usar las tiendas porque son páginas de la app
-export const SLUGS_RESERVADOS = ["panel", "entrar", "salir", "auth", "api", "admin", "recuperar", "nueva-clave", "textiles-ejemplo"];
+export const SLUGS_RESERVADOS = ["panel", "entrar", "salir", "auth", "api", "admin", "recuperar", "nueva-clave", "terminos", "privacidad", "textiles-ejemplo"];
 
 export function aSlug(texto: string) {
   return texto

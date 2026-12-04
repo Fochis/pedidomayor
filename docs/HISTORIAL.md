@@ -17,7 +17,7 @@
 - Recuperar y cambiar contraseña.
 - Formulario del cliente con nombre y apellido, DNI y celular validados.
 
-## Fase 4 — Panel del negocio (actual)
+## Fase 4 — Panel del negocio
 - Panel con menú lateral / barra inferior y 4 secciones: **Resumen, Pedidos, Productos, Perfil**.
 - Pedidos guardados en la base de datos con código y estados.
 - Control de stock con descuento automático al marcar pagado y devolución al cancelar.
@@ -30,9 +30,20 @@
 - Seguridad de cuentas: contraseña de 8+ con letras y números (también en Supabase), medidor, límite de intentos, campo anti‑robots, mensajes que no revelan cuentas, contraseña actual para cambiarla, cerrar sesión en todos los equipos, espera de 1 minuto para pedir otro enlace de recuperación.
 - Cabeceras de seguridad en todas las páginas y panel sin caché.
 
+## Fase 6 — Listo para clientes reales
+- Freno a pedidos falsos: validación en el servidor y límites por celular, conexión y tienda (`fase6.sql`).
+- Aviso de pedidos “fantasma” (más de 2 días como Nuevo).
+- Páginas de **Términos de uso** y **Privacidad** (Ley 29733) y casilla obligatoria al registrarse.
+- Cron diario `/api/salud` para que Supabase no se pause; copia semanal de la base de datos con GitHub Actions.
+- Plantillas de correo en español (`supabase/correos/`) y guía para activar *Confirm email* con Brevo.
+- Se borraron los 40 pedidos de ejemplo; la tienda `textiles-ejemplo` es solo demostración (sin WhatsApp).
+- Enlaces de correo más estrictos (solo rutas internas).
+
 ## Pendientes
-- [ ] Borrar los pedidos de ejemplo antes del uso real.
-- [ ] Activar *Confirm email* con un SMTP gratuito (Brevo / Resend).
+- [x] Borrar los pedidos de ejemplo antes del uso real.
+- [ ] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
+- [ ] Agregar el secreto `SUPABASE_DB_URL` para las copias semanales.
+- [ ] Correo de contacto propio en `src/lib/legal.ts` y revisión legal de los textos.
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.
 - [ ] Exportar pedidos a Excel.
 - [ ] Notificación al dueño cuando llega un pedido nuevo.

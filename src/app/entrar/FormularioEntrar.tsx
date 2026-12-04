@@ -23,6 +23,7 @@ export default function FormularioEntrar({ confirmado }: { confirmado: boolean }
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   const [repetir, setRepetir] = useState("");
+  const [acepta, setAcepta] = useState(false);
   const [trampa, setTrampa] = useState(""); // campo invisible: si un robot lo llena, no hacemos nada
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
@@ -54,6 +55,7 @@ export default function FormularioEntrar({ confirmado }: { confirmado: boolean }
       const { errores } = evaluarClave(clave, email);
       if (errores.length) return setError(errores[0]);
       if (clave !== repetir) return setError("Las dos contraseñas no coinciden.");
+      if (!acepta) return setError("Para crear tu cuenta, acepta los Términos de uso y la Política de privacidad.");
       setCargando(true);
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -120,7 +122,7 @@ export default function FormularioEntrar({ confirmado }: { confirmado: boolean }
           </button>
         ))}
       </div>
-      <form onSubmit={enviar} className="tarjeta space-y-4" noValidate={false}>
+      <form onSubmit={enviar} className="tarjeta space-y-4">
         <label className="campo">
           Correo
           <input type="email" required maxLength={120} value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="email" inputMode="email" />
@@ -138,6 +140,13 @@ export default function FormularioEntrar({ confirmado }: { confirmado: boolean }
           <>
             <CampoClave etiqueta="Repite la contraseña" valor={repetir} alCambiar={setRepetir} autoComplete="new-password" />
             <p className="text-xs text-suave">Mínimo 8 caracteres, con letras y números. No uses la misma contraseña de tu correo o redes sociales.</p>
+            <label className="flex items-start gap-2 text-sm text-ink">
+              <input type="checkbox" required className="mt-1 accent-mag" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
+              <span>
+                Acepto los <Link href="/terminos" target="_blank" className="font-semibold text-mag underline">Términos de uso</Link> y la{" "}
+                <Link href="/privacidad" target="_blank" className="font-semibold text-mag underline">Política de privacidad</Link>.
+              </span>
+            </label>
           </>
         )}
 

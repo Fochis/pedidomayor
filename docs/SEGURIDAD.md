@@ -42,6 +42,25 @@ Definidas en `next.config.ts`:
 | `base-uri`, `form-action`, `object-src` | Limitan inyecciones de código. |
 | `Cache-Control: no-store` en `/panel` | El panel con datos privados no queda guardado en el navegador. |
 
+## Pedidos falsos o masivos (fase 6)
+
+- La función `registrar_pedido` vuelve a revisar en el servidor todos los datos del cliente (aunque alguien salte el formulario).
+- Límites: 5 pedidos por celular por tienda en 1 hora, 15 por conexión en 1 hora, 300 por tienda al día.
+- La conexión se guarda solo como huella irreversible (SHA‑256) y se borra a las 24 horas.
+- En **Pedidos**, los pedidos *Nuevo* con más de 2 días se marcan para que el dueño confirme con el cliente antes de separar mercadería.
+- La tienda de demostración no registra pedidos ni abre WhatsApp.
+
+## Enlaces de correo
+
+`/auth/confirmar` solo redirige a rutas internas simples (`/^\/(?!\/)[\w\-/]*$/`): rechaza `//otro.com`, `/\otro.com`, direcciones completas y parámetros, para que nadie use los enlaces de PedidoMayor para mandar a otra página.
+
+## Legal
+
+- `/terminos` y `/privacidad` (Ley N.° 29733 de Protección de Datos Personales). Al registrarse hay que aceptarlos.
+- No se guarda el DNI del cliente. No hay cookies de publicidad.
+- El correo de contacto se configura en `src/lib/legal.ts` (`CORREO_CONTACTO`).
+- Los textos son una base: conviene que los revise un abogado antes del lanzamiento.
+
 ## Configuración en Supabase
 
 Authentication → Sign In / Providers → Email:
@@ -50,6 +69,8 @@ Authentication → Sign In / Providers → Email:
 
 ## Pendiente antes del lanzamiento real
 
-- Activar **Confirm email** con un SMTP gratuito (Brevo o Resend), para verificar que cada correo es real.
+- Activar **Confirm email** con un SMTP gratuito (Brevo); pasos en [DESPLIEGUE.md](DESPLIEGUE.md#7-confirmar-el-correo-al-registrarse-smtp-gratuito).
+- Poner un correo de contacto propio de PedidoMayor en `src/lib/legal.ts`.
+- Agregar el secreto `SUPABASE_DB_URL` en GitHub para las copias semanales.
 - Opcional: verificación en dos pasos (MFA) para los dueños.
 - *Prevent use of leaked passwords* solo está en planes de pago de Supabase (no se usa).

@@ -40,6 +40,37 @@ En local van en `.env.local` (copia de `.env.example`, ignorado por Git).
 - `/` y `/<slug>` responden 200.
 - `/panel` sin sesión redirige a `/entrar`.
 - Crear un pedido de prueba desde el catálogo y verlo en **Pedidos**; luego borrarlo.
+- `/api/salud` responde `{"ok":true}`; `/terminos` y `/privacidad` responden 200.
+
+## 5. Que Supabase no se pause (gratis)
+El plan Free de Supabase pausa el proyecto si pasa ~7 días sin uso. Para evitarlo:
+- `vercel.json` programa un **cron diario** (13:00 UTC = 8:00 a. m. en Perú) que visita `/api/salud`.
+- `/api/salud` hace una consulta mínima a la base de datos y responde `{"ok": true}`.
+- Ver que funciona: Vercel → proyecto → **Settings → Cron Jobs**.
+
+## 6. Copias de seguridad semanales (gratis)
+El plan Free de Supabase no guarda copias descargables. El archivo `.github/workflows/respaldo.yml` hace una copia de la base de datos **cada lunes** con GitHub Actions y la guarda 30 días como *artifact* del repositorio (privado).
+
+Para activarlo (una sola vez, lo hace la dueña de la cuenta):
+1. Supabase → **Connect** → *Session pooler* → copiar la cadena `postgresql://postgres.xxxx:[YOUR-PASSWORD]@...:5432/postgres` y poner la contraseña de la base de datos.
+2. GitHub → repositorio → **Settings → Secrets and variables → Actions → New repository secret**. Nombre: `SUPABASE_DB_URL`, valor: la cadena del paso 1.
+3. GitHub → **Actions → Respaldo de la base de datos → Run workflow** para probarlo.
+
+Sin el secreto, el respaldo se salta solo (no falla). Para restaurar: `pg_restore --no-owner -d "<cadena>" respaldo.dump`.
+
+## 7. Confirmar el correo al registrarse (SMTP gratuito)
+El correo de Supabase por defecto **solo llega a miembros del equipo** y tiene un límite muy bajo, por eso *Confirm email* está apagado. Para encenderlo:
+1. Crear una cuenta gratis en **Brevo** (300 correos al día) y verificar un remitente (ej. el correo de contacto de PedidoMayor).
+2. Brevo → **SMTP & API → SMTP** → generar una *SMTP key*.
+3. Supabase → **Authentication → Emails → SMTP Settings → Enable custom SMTP**:
+   - Sender email: el remitente verificado · Sender name: `PedidoMayor`
+   - Host: `smtp-relay.brevo.com` · Port: `587`
+   - Username: el *login* SMTP que muestra Brevo · Password: la *SMTP key*
+4. Supabase → **Authentication → Emails → Templates**: pegar las plantillas en español de `supabase/correos/` (*Confirm sign up*, *Reset password*, *Change email address*). Asuntos sugeridos: “Confirma tu cuenta de PedidoMayor”, “Cambia tu contraseña de PedidoMayor”, “Confirma tu nuevo correo”.
+5. Supabase → **Authentication → Sign In / Providers → Email → Confirm email: ON**.
+6. Probar registrándose con un correo nuevo: debe llegar el correo y el enlace debe abrir `/auth/confirmar`.
+
+> No encender *Confirm email* antes del paso 3: los dueños nuevos no recibirían el correo y no podrían entrar.
 
 ## Problemas conocidos
 - **Vercel: “The commit author doesn't have access to this team”:** en el plan Hobby, Vercel solo acepta publicar commits cuyo autor (el correo de `git config user.email`) sea el dueño de la cuenta de Vercel. Solución: agregar y verificar ese correo en Vercel → Account Settings → Emails, o usar en Git el mismo correo de la cuenta de Vercel.

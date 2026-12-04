@@ -63,14 +63,14 @@ Definidas en `next.config.ts`:
 
 ## Configuración en Supabase
 
+- **Confirm email: ON**, con SMTP de Brevo (plan gratis, 300 correos/día; remitente PedidoMayor). Plantillas en español de `supabase/correos/`.
+
 Authentication → Sign In / Providers → Email:
 - *Minimum password length:* **8**
 - *Password requirements:* **Letters and digits**
 
 ## Pendiente antes del lanzamiento real
 
-- Activar **Confirm email** con un SMTP gratuito (Brevo); pasos en [DESPLIEGUE.md](DESPLIEGUE.md#7-confirmar-el-correo-al-registrarse-smtp-gratuito).
-- Poner un correo de contacto propio de PedidoMayor en `src/lib/legal.ts`.
 - Agregar el secreto `SUPABASE_DB_URL` en GitHub para las copias semanales.
 - Opcional: verificación en dos pasos (MFA) para los dueños.
 - *Prevent use of leaked passwords* solo está en planes de pago de Supabase (no se usa).

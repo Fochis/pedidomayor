@@ -2,4 +2,4 @@
 export const ACTUALIZADO = "3 de diciembre de 2026";
 // Correo exclusivo de PedidoMayor para consultas y derechos sobre datos personales.
 // Vacío = todavía no se publica (la página lo indica).
-export const CORREO_CONTACTO = "";
+export const CORREO_CONTACTO = "floraapaza.contacto@gmail.com";

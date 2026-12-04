@@ -41,9 +41,10 @@
 
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
-- [ ] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
+- [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
 - [ ] Agregar el secreto `SUPABASE_DB_URL` para las copias semanales.
-- [ ] Correo de contacto propio en `src/lib/legal.ts` y revisión legal de los textos.
+- [x] Correo de contacto en `src/lib/legal.ts`.
+- [ ] Revisión legal de los textos de términos y privacidad.
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.
 - [ ] Exportar pedidos a Excel.
 - [ ] Notificación al dueño cuando llega un pedido nuevo.

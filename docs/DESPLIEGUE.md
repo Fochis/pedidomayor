@@ -59,6 +59,9 @@ Para activarlo (una sola vez, lo hace la dueña de la cuenta):
 Sin el secreto, el respaldo se salta solo (no falla). Para restaurar: `pg_restore --no-owner -d "<cadena>" respaldo.dump`.
 
 ## 7. Confirmar el correo al registrarse (SMTP gratuito)
+
+> **Estado:** activado el 3/12/2026 (Brevo, clave SMTP `supabase` sin vencimiento; caduca si pasa 90 días sin enviar correos — en ese caso generar otra y pegarla en Supabase).
+
 El correo de Supabase por defecto **solo llega a miembros del equipo** y tiene un límite muy bajo, por eso *Confirm email* está apagado. Para encenderlo:
 1. Crear una cuenta gratis en **Brevo** (300 correos al día) y verificar un remitente (ej. el correo de contacto de PedidoMayor).
 2. Brevo → **SMTP & API → SMTP** → generar una *SMTP key*.

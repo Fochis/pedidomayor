@@ -145,7 +145,7 @@ Además de los formularios, la base rechaza: logo o foto que no sea de nuestro b
 - Cierre en todos los equipos: Perfil → "Cerrar sesión en todos los equipos".
 - El servidor usa `getUser()` (valida el token con Supabase), nunca `getSession()`.
 - Las cookies de sesión de Supabase se pueden leer desde JavaScript (así funciona `@supabase/ssr`): un XSS podría robarlas. React escapa todo el texto y no usamos `dangerouslySetInnerHTML`.
-- Recomendado activar en Supabase → Authentication → Email: **Secure password change** (pide volver a entrar si la sesión tiene más de 24 h para cambiar la contraseña).
+- Activado (4/12/2026) en Supabase → Authentication → Email: **Secure password change**: para cambiar la contraseña la sesión debe tener menos de 24 h; si no, Supabase pide confirmar por correo. Nuestra pantalla "Cambiar contraseña" pide la contraseña actual y vuelve a entrar antes de cambiarla, así que sigue funcionando igual; el enlace de "¿Olvidaste tu contraseña?" crea una sesión nueva, también funciona.
 
 ## Pendiente antes del lanzamiento real
 

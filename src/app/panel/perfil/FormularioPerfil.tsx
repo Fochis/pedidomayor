@@ -1,0 +1,280 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { crearClienteNavegador } from "@/lib/supabase/cliente";
+import { AGENCIAS_OPCIONES, PAGOS_OPCIONES, type FilaTienda } from "@/lib/db";
+import { CIUDADES } from "@/lib/tiendas";
+import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
+import CambiarClave from "@/components/CambiarClave";
+import Aviso, { useAviso } from "../Aviso";
+import TarjetaLink from "../TarjetaLink";
+
+type Props = { tienda: FilaTienda; correo: string; usuarioId: string; miNombre: string };
+
+const alternar = (lista: string[], valor: string) => (lista.includes(valor) ? lista.filter((x) => x !== valor) : [...lista, valor]);
+
+export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }: Props) {
+  const router = useRouter();
+  const supabase = crearClienteNavegador();
+  const { aviso, mostrar } = useAviso();
+
+  const [nombre, setNombre] = useState(tienda.nombre);
+  const [descripcion, setDescripcion] = useState(tienda.descripcion);
+  const [ciudad, setCiudad] = useState(tienda.ciudad ?? "");
+  const [direccion, setDireccion] = useState(tienda.direccion ?? "");
+  const [horario, setHorario] = useState(tienda.horario ?? "");
+  const [ruc, setRuc] = useState(tienda.ruc ?? "");
+  const [celular, setCelular] = useState(tienda.whatsapp.slice(2));
+  const [pagos, setPagos] = useState(tienda.pagos);
+  const [agencias, setAgencias] = useState(tienda.agencias);
+  const [logo, setLogo] = useState<File | null>(null);
+  const [vistaLogo, setVistaLogo] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [guardando, setGuardando] = useState(false);
+
+  const [duenio, setDuenio] = useState(miNombre);
+  const [guardandoNombre, setGuardandoNombre] = useState(false);
+
+  useEffect(() => {
+    if (!logo) return setVistaLogo(null);
+    const url = URL.createObjectURL(logo);
+    setVistaLogo(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logo]);
+
+  const logoActual = vistaLogo ?? tienda.logo_url;
+  const inicial = (nombre.trim()[0] ?? "T").toUpperCase();
+
+  async function guardar(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const numero = celular.replace(/\D/g, "");
+    const rucLimpio = ruc.replace(/\D/g, "");
+    if (nombre.trim().length < 2) return setError("Escribe el nombre de tu negocio.");
+    if (!/^9\d{8}$/.test(numero)) return setError("El WhatsApp debe tener 9 dígitos y empezar con 9.");
+    if (rucLimpio && !/^(10|15|17|20)\d{9}$/.test(rucLimpio)) return setError("El RUC debe tener 11 dígitos y empezar con 10, 15, 17 o 20.");
+    if (!pagos.length) return setError("Elige al menos una forma de pago.");
+    if (!agencias.length) return setError("Elige al menos una agencia de envío.");
+
+    setGuardando(true);
+    let logoUrl = tienda.logo_url;
+    if (logo) {
+      try {
+        const foto = await comprimirFoto(logo, 400);
+        const ruta = `${usuarioId}/logo-${crypto.randomUUID()}.jpg`;
+        const subida = await supabase.storage.from("fotos").upload(ruta, foto, { contentType: "image/jpeg" });
+        if (subida.error) throw subida.error;
+        logoUrl = supabase.storage.from("fotos").getPublicUrl(ruta).data.publicUrl;
+      } catch {
+        setGuardando(false);
+        return setError("No se pudo subir el logo. Prueba con una imagen JPG o PNG.");
+      }
+    }
+
+    const { error } = await supabase
+      .from("tiendas")
+      .update({
+        nombre: nombre.trim(),
+        descripcion: descripcion.trim(),
+        ciudad: ciudad.trim() || null,
+        direccion: direccion.trim() || null,
+        horario: horario.trim() || null,
+        ruc: rucLimpio || null,
+        whatsapp: `51${numero}`,
+        pagos,
+        agencias,
+        logo_url: logoUrl,
+      })
+      .eq("id", tienda.id);
+    setGuardando(false);
+    if (error) return setError("No se pudo guardar. Revisa los datos e inténtalo otra vez.");
+
+    const anterior = rutaDeFoto(tienda.logo_url);
+    if (logo && anterior) await supabase.storage.from("fotos").remove([anterior]);
+    setLogo(null);
+    mostrar("Perfil del negocio guardado ✅");
+    router.refresh();
+  }
+
+  async function quitarLogo() {
+    if (!tienda.logo_url || !confirm("¿Quitar el logo de tu tienda?")) return;
+    const { error } = await supabase.from("tiendas").update({ logo_url: null }).eq("id", tienda.id);
+    if (error) return mostrar("No se pudo quitar el logo");
+    const ruta = rutaDeFoto(tienda.logo_url);
+    if (ruta) await supabase.storage.from("fotos").remove([ruta]);
+    mostrar("Logo quitado");
+    router.refresh();
+  }
+
+  async function guardarNombre(e: React.FormEvent) {
+    e.preventDefault();
+    setGuardandoNombre(true);
+    const { error } = await supabase.from("perfiles").upsert({ usuario: usuarioId, nombre: duenio.trim() || null, actualizado: new Date().toISOString() });
+    setGuardandoNombre(false);
+    if (error) return mostrar("No se pudo guardar tu nombre");
+    mostrar("Nombre guardado ✅");
+    router.refresh();
+  }
+
+  return (
+    <div className="contenedor space-y-6 py-6 lg:py-10">
+      <div>
+        <p className="text-sm font-semibold text-suave">Configuración</p>
+        <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Perfil</h1>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px] xl:items-start">
+        <form onSubmit={guardar} className="space-y-6">
+          <section className="tarjeta space-y-5 sm:p-6">
+            <div>
+              <h2 className="font-display text-lg font-extrabold">Datos del negocio</h2>
+              <p className="text-sm text-suave">Esto lo ven tus clientes en tu catálogo.</p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              {logoActual ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={logoActual} alt="Logo de la tienda" className="h-20 w-20 rounded-2xl border border-linea object-cover" />
+              ) : (
+                <span className="grid h-20 w-20 place-items-center rounded-2xl bg-corn font-display text-3xl font-extrabold text-ink">{inicial}</span>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <label className="btn-secundario grid cursor-pointer place-items-center text-sm">
+                  {logoActual ? "Cambiar logo" : "Subir logo"}
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => setLogo(e.target.files?.[0] ?? null)} />
+                </label>
+                {tienda.logo_url && !logo && (
+                  <button type="button" className="h-11 rounded-xl px-3 text-sm font-semibold text-suave hover:bg-crema" onClick={quitarLogo}>Quitar</button>
+                )}
+              </div>
+              <p className="w-full text-xs text-suave">Una imagen cuadrada se ve mejor. Si no subes logo, mostramos la inicial de tu tienda.</p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="campo">
+                Nombre del negocio
+                <input required minLength={2} maxLength={60} value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              </label>
+              <label className="campo">
+                WhatsApp para pedidos
+                <div className="flex items-center overflow-hidden rounded-xl border border-linea bg-white">
+                  <span className="pl-3 text-sm font-normal text-suave">+51</span>
+                  <input className="!border-0 !px-2" inputMode="numeric" value={celular} onChange={(e) => setCelular(e.target.value.replace(/[^\d ]/g, ""))} />
+                </div>
+              </label>
+              <label className="campo md:col-span-2">
+                Frase debajo del nombre
+                <input maxLength={120} value={descripcion} onChange={(e) => setDescripcion(e.target.value)} placeholder="Ej.: Ropa por mayor para damas y niños · envíos a todo el Perú" />
+              </label>
+              <label className="campo">
+                Ciudad
+                <input list="ciudades" maxLength={40} value={ciudad} onChange={(e) => setCiudad(e.target.value)} placeholder="Ej.: Lima" />
+                <datalist id="ciudades">{CIUDADES.map((c) => <option key={c} value={c} />)}</datalist>
+              </label>
+              <label className="campo">
+                Horario de atención
+                <input maxLength={80} value={horario} onChange={(e) => setHorario(e.target.value)} placeholder="Ej.: Lun a Sáb · 8 a. m. – 7 p. m." />
+              </label>
+              <label className="campo">
+                Dirección o galería <span className="font-normal">(opcional)</span>
+                <input maxLength={120} value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder="Ej.: Galería Central, puesto 214" />
+              </label>
+              <label className="campo">
+                RUC <span className="font-normal">(opcional)</span>
+                <input inputMode="numeric" maxLength={11} value={ruc} onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))} placeholder="11 dígitos" />
+              </label>
+            </div>
+          </section>
+
+          <section className="tarjeta space-y-5 sm:p-6">
+            <h2 className="font-display text-lg font-extrabold">Pagos y envíos</h2>
+            <fieldset className="campo">
+              <legend className="mb-2">Formas de pago que aceptas</legend>
+              <div className="flex flex-wrap gap-2">
+                {PAGOS_OPCIONES.map((p) => (
+                  <label key={p} className={`flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 font-normal text-ink ${pagos.includes(p) ? "border-mag bg-mag/5" : "border-linea"}`}>
+                    <input type="checkbox" className="accent-mag" checked={pagos.includes(p)} onChange={() => setPagos(alternar(pagos, p))} />
+                    {p}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="campo">
+              <legend className="mb-2">Agencias con las que envías</legend>
+              <div className="flex flex-wrap gap-2">
+                {AGENCIAS_OPCIONES.map((a) => (
+                  <label key={a} className={`flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 font-normal text-ink ${agencias.includes(a) ? "border-mag bg-mag/5" : "border-linea"}`}>
+                    <input type="checkbox" className="accent-mag" checked={agencias.includes(a)} onChange={() => setAgencias(alternar(agencias, a))} />
+                    {a}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          </section>
+
+          {error && <p className="aviso-error" role="alert">{error}</p>}
+          <div className="sticky bottom-20 z-10 lg:bottom-4">
+            <button className="btn-principal w-full shadow-lg md:w-auto md:px-10" disabled={guardando}>{guardando ? "Guardando…" : "Guardar cambios"}</button>
+          </div>
+        </form>
+
+        <aside className="space-y-6">
+          {/* Vista previa */}
+          <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+            <p className="px-4 pt-4 text-xs font-bold uppercase tracking-wide text-suave">Así te ven tus clientes</p>
+            <div className="m-4 rounded-2xl bg-gradient-to-br from-mag to-mag-oscuro p-4 text-white">
+              <div className="flex items-center gap-3">
+                {logoActual ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={logoActual} alt="" className="h-12 w-12 rounded-xl bg-white object-cover" />
+                ) : (
+                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-corn font-display text-xl font-extrabold text-ink">{inicial}</span>
+                )}
+                <div className="min-w-0">
+                  <p className="truncate font-display text-lg font-extrabold">{nombre || "Tu tienda"}</p>
+                  <p className="line-clamp-2 text-sm text-white/80">{descripcion || "Tu frase aparecerá aquí"}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {ciudad && <span className="chip">📍 {ciudad}</span>}
+                {horario && <span className="chip">🕘 {horario}</span>}
+                {pagos.slice(0, 3).map((p) => <span key={p} className="chip">{p}</span>)}
+              </div>
+            </div>
+          </section>
+
+          <TarjetaLink slug={tienda.slug} />
+
+          <section className="tarjeta space-y-4">
+            <h2 className="font-display text-lg font-extrabold">Tu cuenta</h2>
+            <form onSubmit={guardarNombre} className="space-y-2">
+              <label className="campo">
+                Tu nombre
+                <input maxLength={80} value={duenio} onChange={(e) => setDuenio(e.target.value)} placeholder="Para saludarte en tu panel" />
+              </label>
+              <p className="text-xs text-suave">Es privado: no aparece en tu catálogo.</p>
+              <button className="btn-secundario h-10 text-sm" disabled={guardandoNombre || duenio.trim() === miNombre.trim()}>
+                {guardandoNombre ? "Guardando…" : "Guardar nombre"}
+              </button>
+            </form>
+            <div className="rounded-xl bg-crema p-3 text-sm">
+              <p className="font-semibold text-suave">Correo para entrar</p>
+              <p className="break-all">{correo}</p>
+            </div>
+            <details className="rounded-xl border border-linea p-3">
+              <summary className="cursor-pointer font-semibold">Cambiar contraseña</summary>
+              <div className="mt-3">
+                <CambiarClave alTerminar={() => mostrar("Contraseña cambiada ✅")} />
+              </div>
+            </details>
+            <form action="/salir" method="post">
+              <button className="h-11 w-full rounded-xl border border-mag/30 font-semibold text-mag hover:bg-mag/5">Cerrar sesión</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+      <Aviso texto={aviso} />
+    </div>
+  );
+}

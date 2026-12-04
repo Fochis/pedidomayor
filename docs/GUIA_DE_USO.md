@@ -1,0 +1,56 @@
+# Guía de uso para el dueño del negocio
+
+Esta guía explica, paso a paso, cómo usar PedidoMayor para vender por mayor.
+
+## 1. Crear tu cuenta y tu tienda
+1. Entra a **/entrar** y elige **Crear cuenta** (correo y contraseña de al menos 8 caracteres).
+2. Llena el nombre de tu negocio, el link que quieres (ej. `mi-tienda`) y tu WhatsApp de pedidos.
+3. Listo: tu catálogo queda en `https://pedidomayor.vercel.app/mi-tienda`.
+
+> ¿Olvidaste tu contraseña? En **/entrar** toca *¿Olvidaste tu contraseña?* y te llegará un correo para poner una nueva.
+
+## 2. Completar tu perfil (Perfil)
+- Sube tu **logo** (mejor si es cuadrado).
+- Escribe la frase de tu negocio, tu ciudad, horario de atención y, si quieres, dirección y RUC.
+- Marca las **formas de pago** (Yape, Plin, Transferencia, Contra entrega) y las **agencias** con las que envías.
+- A la derecha ves **“Así te ven tus clientes”** mientras escribes.
+- En **Tu cuenta** puedes poner tu nombre (es privado, solo para saludarte), cambiar tu contraseña y cerrar sesión.
+
+## 3. Agregar productos y stock (Productos)
+1. Toca **+ Agregar producto**.
+2. Sube la foto, escribe nombre y categoría.
+3. Pon el **precio por menor**, el **precio por mayor** y **desde cuántas unidades** aplica el precio por mayor.
+4. En **Stock en almacén** escribe cuántas unidades tienes y cuándo quieres que te avisemos (ej. cuando queden 12).
+   Si lo dejas vacío, ese producto no controla stock.
+5. Guarda.
+
+Consejos:
+- Usa los botones **−** y **+** de la lista para corregir el stock rápido (o escribe el número y presiona Enter).
+- Filtra por **Stock bajo** o **Agotados** para saber qué reponer.
+- **Ocultar** saca el producto del catálogo sin borrarlo.
+
+## 4. Compartir tu catálogo
+En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link** o **Compartir** y envíalo a tus grupos, estados de WhatsApp y Facebook.
+
+## 5. Recibir y atender pedidos (Pedidos)
+1. El cliente arma su pedido en tu catálogo y lo envía por WhatsApp. El mensaje trae un **código** (ej. `N.° 7KQ2XM`) y sus datos de envío.
+2. El pedido aparece en **Pedidos** con estado **Nuevo** (y un número en el menú).
+3. Cuando el cliente te pague, toca **Marcar como pagado** → **el stock se descuenta solo**.
+4. Cuando lo despaches: **Marcar como enviado**. Cuando llegue: **Marcar como entregado**.
+5. **Escribir al cliente** abre WhatsApp con un mensaje listo según el estado (pago recibido, enviado, listo para recoger).
+6. Si el pedido no va, toca **Cancelar** (si ya estaba pagado, el stock regresa). Puedes **Reabrir** un pedido cancelado.
+
+## 6. Ver cómo va tu negocio (Resumen)
+- **Ventas confirmadas** de los últimos 30 días y cuánto subieron o bajaron frente a los 30 días anteriores.
+- **Pedidos por atender** y cuánto tienes por cobrar.
+- **Ticket promedio** (cuánto compra cada cliente en promedio) y **unidades vendidas**.
+- **Ventas por día** (gráfico; pasa el mouse sobre una barra para ver el monto).
+- **Lo más vendido** y **¿De dónde te compran?**
+- **Almacén:** unidades, valor de tu mercadería a precio por mayor y productos para reponer.
+
+> Solo cuentan como venta los pedidos **pagados, enviados o entregados**.
+
+## Preguntas frecuentes
+- **¿Se guarda el DNI de mis clientes?** No. Solo te llega en el mensaje de WhatsApp.
+- **¿Puedo usarlo desde el celular?** Sí, el panel está pensado para celular; el menú está abajo.
+- **¿Tiene costo?** Es una aplicación en desarrollo y por ahora es gratuita.

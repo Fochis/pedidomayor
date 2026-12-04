@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PedidoMayor
 
-## Getting Started
+> Catálogo mayorista con pedidos por WhatsApp para negocios de todo el Perú.
+> **Aplicación en desarrollo.**
 
-First, run the development server:
+PedidoMayor permite que un negocio mayorista publique su catálogo con **precio por menor y precio por mayor**, reciba pedidos ordenados por **WhatsApp**, cobre por **Yape / Plin / transferencia** y envíe por **agencia** (Shalom, Olva, Marvisur, Cruz del Sur, etc.). El dueño tiene un **panel** con resumen de ventas, pedidos, stock de almacén y perfil del negocio.
+
+🔗 Demo: https://pedidomayor.vercel.app · Tienda de ejemplo: https://pedidomayor.vercel.app/textiles-ejemplo
+
+---
+
+## Funcionalidades
+
+**Para el cliente (catálogo público `/<tienda>`)**
+- Productos por categoría, con foto, precio por menor y por mayor (desde N unidades).
+- El precio por mayor se aplica solo al llegar a la cantidad mínima, y muestra cuánto ahorra.
+- Respeta el stock: productos agotados no se pueden pedir y no se puede pedir más de lo disponible.
+- Formulario de envío: nombre y apellido, DNI, celular, ciudad, agencia y forma de pago (con validación).
+- Abre WhatsApp con el pedido ya escrito y un código de pedido (ej. `N.° 7KQ2XM`).
+- El pedido se guarda en la base de datos para el panel del dueño (el DNI **no** se guarda).
+
+**Para el dueño (panel `/panel`)**
+- **Resumen:** ventas de 30 días con comparación vs. el mes anterior, pedidos por atender, ticket promedio, unidades vendidas, gráfico de ventas por día, productos más vendidos, ciudades de los clientes, últimos pedidos y alertas de stock.
+- **Pedidos:** filtro por estado, búsqueda, detalle, cambio de estado (Nuevo → Pagado → Enviado → Entregado / Cancelado) y botón para escribir al cliente por WhatsApp.
+- **Productos y stock:** alta/edición con foto, precios, stock y aviso de stock mínimo; ajuste rápido ±; filtros por stock bajo, agotados u ocultos; valor del inventario.
+- **Perfil:** logo, datos del negocio, RUC, horario, pagos y agencias, vista previa del catálogo, nombre privado del dueño, cambio de contraseña.
+- Cuenta: registro, inicio de sesión, recuperar contraseña por correo.
+
+## Tecnologías
+
+| Parte | Herramienta |
+|---|---|
+| Frontend y servidor | [Next.js 15](https://nextjs.org) (App Router, React 19, TypeScript) |
+| Estilos | [Tailwind CSS v4](https://tailwindcss.com) |
+| Base de datos, login y fotos | [Supabase](https://supabase.com) (PostgreSQL + Row Level Security, Auth, Storage) |
+| Hosting | [Vercel](https://vercel.com) |
+
+Todo funciona en los **planes gratuitos** de Supabase y Vercel.
+
+## Empezar en tu computadora
+
+Requisitos: Node.js 20 o superior y un proyecto de Supabase.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone <url-de-este-repositorio>
+cd pedidomayor-app
+npm install
+cp .env.example .env.local      # y completa la URL y la clave pública de Supabase
+npm run dev                     # abre http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Antes del primer uso, prepara la base de datos ejecutando los scripts de `supabase/` en orden (ver [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md)).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Comandos
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Compila para producción |
+| `npm start` | Ejecuta la versión compilada |
+| `npm run lint` | Revisa el código con ESLint |
+| `npx tsc --noEmit` | Revisa los tipos de TypeScript |
 
-## Learn More
+## Documentación
 
-To learn more about Next.js, take a look at the following resources:
+| Documento | Contenido |
+|---|---|
+| [docs/GUIA_DE_USO.md](docs/GUIA_DE_USO.md) | Manual para el dueño del negocio (paso a paso) |
+| [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md) | Estructura del código, rutas y flujo de un pedido |
+| [docs/BASE_DE_DATOS.md](docs/BASE_DE_DATOS.md) | Tablas, seguridad (RLS), funciones y scripts SQL |
+| [docs/DESPLIEGUE.md](docs/DESPLIEGUE.md) | Cómo configurar Supabase y publicar en Vercel |
+| [docs/HISTORIAL.md](docs/HISTORIAL.md) | Fases del proyecto y pendientes |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Estructura rápida
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+  app/                 páginas (landing, catálogo, login, panel)
+  components/          piezas reutilizables (Catálogo, Logo, imagen de producto…)
+  lib/                 lógica: pedidos, base de datos, formatos, Supabase
+  middleware.ts        mantiene la sesión activa
+supabase/              scripts SQL de la base de datos
+docs/                  documentación
+```
 
-## Deploy on Vercel
+## Licencia
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Proyecto privado en desarrollo. Todos los derechos reservados.

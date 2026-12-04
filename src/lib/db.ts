@@ -1,0 +1,120 @@
+import type { Producto, Tienda } from "./tiendas";
+
+// Filas tal como vienen de la base de datos
+export type FilaTienda = {
+  id: string;
+  dueno: string;
+  slug: string;
+  nombre: string;
+  descripcion: string;
+  whatsapp: string;
+  pagos: string[];
+  agencias: string[];
+  ciudad: string | null;
+  direccion: string | null;
+  horario: string | null;
+  ruc: string | null;
+  logo_url: string | null;
+};
+
+export type FilaProducto = {
+  id: string;
+  tienda_id: string;
+  nombre: string;
+  categoria: string;
+  precio_menor: number | string;
+  precio_mayor: number | string;
+  minimo_mayor: number;
+  foto_url: string | null;
+  activo: boolean;
+  stock: number | null;
+  stock_minimo: number;
+  creado: string;
+};
+
+export type EstadoPedido = "nuevo" | "pagado" | "enviado" | "entregado" | "cancelado";
+
+export type ItemPedido = {
+  producto_id: string;
+  nombre: string;
+  cantidad: number;
+  precio: number;
+  por_mayor: boolean;
+  subtotal: number;
+};
+
+export type FilaPedido = {
+  id: string;
+  codigo: string;
+  tienda_id: string;
+  cliente_nombre: string;
+  cliente_celular: string;
+  ciudad: string;
+  agencia: string;
+  pago: string;
+  items: ItemPedido[];
+  unidades: number;
+  total: number | string;
+  ahorro: number | string;
+  estado: EstadoPedido;
+  creado: string;
+};
+
+export const ESTADOS: { valor: EstadoPedido; texto: string; clase: string }[] = [
+  { valor: "nuevo", texto: "Nuevo", clase: "bg-corn-claro text-cafe" },
+  { valor: "pagado", texto: "Pagado", clase: "bg-sky-100 text-sky-800" },
+  { valor: "enviado", texto: "Enviado", clase: "bg-violet-100 text-violet-800" },
+  { valor: "entregado", texto: "Entregado", clase: "bg-verde-claro text-verde" },
+  { valor: "cancelado", texto: "Cancelado", clase: "bg-linea text-suave" },
+];
+
+// Pedidos que ya cuentan como venta
+export const ES_VENTA = (e: EstadoPedido) => e === "pagado" || e === "enviado" || e === "entregado";
+
+const COLORES = ["#2a9d8f", "#b0124f", "#d99a00", "#ff6a3d", "#264653", "#7a5c66"];
+
+export function aProducto(f: FilaProducto, i: number): Producto {
+  return {
+    id: f.id,
+    nombre: f.nombre,
+    categoria: f.categoria,
+    precioMenor: Number(f.precio_menor),
+    precioMayor: Number(f.precio_mayor),
+    minimoMayor: f.minimo_mayor,
+    color: COLORES[i % COLORES.length],
+    forma: "polera",
+    fotoUrl: f.foto_url ?? undefined,
+    stock: f.stock,
+  };
+}
+
+export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
+  return {
+    slug: t.slug,
+    nombre: t.nombre,
+    descripcion: t.descripcion,
+    whatsapp: t.whatsapp,
+    pagos: t.pagos.length ? t.pagos : ["Yape"],
+    agencias: t.agencias.length ? t.agencias : ["Otra agencia"],
+    productos: productos.map(aProducto),
+    logoUrl: t.logo_url ?? undefined,
+    ciudad: t.ciudad ?? undefined,
+    horario: t.horario ?? undefined,
+  };
+}
+
+// Links que no pueden usar las tiendas porque son páginas de la app
+export const SLUGS_RESERVADOS = ["panel", "entrar", "salir", "auth", "api", "admin", "recuperar", "nueva-clave", "textiles-ejemplo"];
+
+export function aSlug(texto: string) {
+  return texto
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+export const PAGOS_OPCIONES = ["Yape", "Plin", "Transferencia", "Contra entrega"];
+export const AGENCIAS_OPCIONES = ["Shalom", "Olva Courier", "Marvisur", "Cruz del Sur Cargo", "Flores", "Otra agencia"];

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import CambiarClave from "@/components/CambiarClave";
+import EliminarCuenta from "@/components/EliminarCuenta";
 import Aviso, { useAviso } from "../Aviso";
 
 // "Mi cuenta" para un ayudante: su nombre, contraseña y salir de la tienda.
@@ -60,6 +61,7 @@ export default function CuentaAyudante({ tienda, correo, usuarioId, miNombre }: 
           <button className="h-11 w-full rounded-xl border border-mag/30 font-semibold text-mag hover:bg-mag/5">Cerrar sesión</button>
         </form>
         <button type="button" className="h-11 w-full rounded-xl text-sm font-semibold text-suave hover:bg-crema" onClick={salir}>Dejar de ayudar en esta tienda</button>
+        <EliminarCuenta correo={correo} esDueno={false} />
       </section>
       <Aviso texto={aviso} />
     </div>

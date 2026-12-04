@@ -42,17 +42,25 @@ export default function Terminos() {
         <li>Cualquier reclamo sobre el producto, el pago o el envío lo atiende el negocio.</li>
       </ul>
 
-      <h2>5. Tus datos</h2>
+      <h2>5. Pagos, cancelaciones y reembolsos</h2>
+      <ul>
+        <li><b>PedidoMayor no cobra.</b> Usar la aplicación es gratis y no pedimos tarjeta. El plan Pro lo activa el administrador sin cobro dentro de la aplicación. Como no hay pagos, no hay nada que reembolsar ni suscripciones que cancelar.</li>
+        <li><b>Compras en una tienda:</b> el pago (Yape, Plin, transferencia u otro) se hace directamente al negocio. Los cambios, devoluciones y reembolsos los acuerdas con él, según su política y el Código de Protección y Defensa del Consumidor.</li>
+        <li><b>Envío:</b> el total del pedido es solo de los productos. El costo de envío lo cobra la agencia (normalmente al recoger) o el negocio te lo indica al confirmar.</li>
+        <li>Si ya no quieres usar PedidoMayor, puedes eliminar tu cuenta tú mismo en <b>Perfil → Eliminar mi cuenta</b>, sin llamar ni escribir a nadie.</li>
+      </ul>
+
+      <h2>6. Tus datos</h2>
       <p>
         Cómo usamos y protegemos la información está explicado en la <Link className="font-semibold text-mag" href="/privacidad">Política de privacidad</Link>.
       </p>
 
-      <h2>6. Cambios y ley aplicable</h2>
+      <h2>7. Cambios y ley aplicable</h2>
       <p>
         Podemos actualizar estos términos; publicaremos la fecha de la última versión en esta página. Se rigen por las leyes de la República del Perú.
       </p>
 
-      <h2>7. Contacto</h2>
+      <h2>8. Contacto</h2>
       <p>Para dudas o reportes escríbenos a <CanalContacto />.</p>
     </PaginaLegal>
   );

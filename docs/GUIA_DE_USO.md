@@ -91,6 +91,7 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - Para cambiarla: **Perfil → Tu cuenta → Cambiar contraseña** (te pedirá la actual).
 - Si entraste desde otro celular o una cabina: **Perfil → Cerrar sesión en todos los equipos**.
 - Si fallas 5 veces la contraseña, espera unos segundos o usa *¿Olvidaste tu contraseña?*.
+- Para borrar todo: **Perfil → Eliminar mi cuenta** (pide tu contraseña y escribir ELIMINAR). Se borran tu tienda, productos, fotos, pedidos y ayudantes, y no se puede deshacer. Si quieres guardar tus ventas, descárgalas antes en Excel.
 - PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
 - Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 

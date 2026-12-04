@@ -362,7 +362,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
           <div>
             <div className="font-display text-xl font-extrabold">{soles(total)}</div>
             <div className={`text-xs font-semibold ${ahorro > 0 ? "text-verde" : "text-suave"}`}>
-              {ahorro > 0 ? `Ahorras ${soles(ahorro)} por mayor` : `${unidades} ${unidades === 1 ? "unidad" : "unidades"}`}
+              {ahorro > 0 ? `Ahorras ${soles(ahorro)} por mayor` : `${unidades} ${unidades === 1 ? "unidad" : "unidades"}`} · sin envío
             </div>
           </div>
           <button disabled={!unidades} onClick={() => setAbierto(true)} className="btn-principal">
@@ -462,6 +462,7 @@ function ResumenPedido({ tienda, lineas, total, ahorro, envio, setEnvio, enlace,
             <span>Total</span>
             <span className="whitespace-nowrap">{soles(total)}</span>
           </div>
+          <p className="mt-1 text-xs text-suave">Total de los productos. El envío lo cobra la agencia aparte (o la tienda te dice cuánto al confirmar).</p>
         </section>
       )}
 

@@ -55,7 +55,7 @@ export default function FormularioEntrar({ confirmado, siguiente = "/panel" }: {
       const { errores } = evaluarClave(clave, email);
       if (errores.length) return setError(errores[0]);
       if (clave !== repetir) return setError("Las dos contraseñas no coinciden.");
-      if (!acepta) return setError("Para crear tu cuenta, acepta los Términos de uso y la Política de privacidad.");
+      if (!acepta) return setError("Para crear tu cuenta, confirma que eres mayor de edad y acepta los Términos de uso y la Política de privacidad.");
       setCargando(true);
       const { data, error } = await supabase.auth.signUp({
         email,
@@ -143,7 +143,7 @@ export default function FormularioEntrar({ confirmado, siguiente = "/panel" }: {
             <label className="flex items-start gap-2 text-sm text-ink">
               <input type="checkbox" required className="mt-1 accent-mag" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} />
               <span>
-                Acepto los <Link href="/terminos" target="_blank" className="font-semibold text-mag underline">Términos de uso</Link> y la{" "}
+                Soy mayor de edad y acepto los <Link href="/terminos" target="_blank" className="font-semibold text-mag underline">Términos de uso</Link> y la{" "}
                 <Link href="/privacidad" target="_blank" className="font-semibold text-mag underline">Política de privacidad</Link>.
               </span>
             </label>

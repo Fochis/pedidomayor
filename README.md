@@ -28,6 +28,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 - **Comprobante de pago:** el cliente sube la captura de su Yape/Plin y el dueño la ve en Pedidos (carpeta privada).
 - **App instalable (PWA):** el dueño instala su panel y los clientes instalan el catálogo de la tienda en su celular, sin tienda de apps.
 - **Calidad:** pruebas automáticas de la app y de los permisos de la base de datos en cada cambio, y registro propio de errores visible en `/admin/errores`.
+- **Eliminar mi cuenta:** desde Perfil, con contraseña; borra la tienda, fotos, pedidos y comprobantes (derecho de cancelación).
 - **Equipo:** el dueño invita ayudantes con su propia cuenta (1 en Gratis, 5 en Pro) para atender pedidos y productos.
 - **Planes:** Gratis (30 productos) y Pro (2000 productos y más precios por mayor), activado por el administrador; sin cobros en la app.
 - **Administración:** página `/admin` con todas las tiendas, sus números y la opción de pausarlas.

@@ -106,12 +106,21 @@
 - Registro propio de errores (en vez de Sentry, sin otra cuenta): navegador y servidor, sin datos personales, visible en `/admin/errores`. Pantalla "Algo salió mal" con botón para reintentar.
 - Publicación automática desde GitHub preparada (falta que la dueña conecte el repositorio en Vercel, ver DESPLIEGUE §9).
 
+## Fase 19 — Eliminar cuenta y textos legales
+- Botón **Eliminar mi cuenta** en Perfil (dueños y ayudantes): borra fotos, comprobantes y la cuenta con todo lo de la tienda (derecho de cancelación, ARCO).
+- Términos: nueva sección de pagos, cancelaciones y reembolsos.
+- Catálogo: aviso de que el total no incluye el envío.
+- Registro: "Soy mayor de edad y acepto…".
+- Foco visible también en textos largos y secciones desplegables.
+- `supabase/pruebas.sql`: 37 comprobaciones (borrado de cuenta incluido).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
 - [x] Agregar el secreto `SUPABASE_DB_URL` para las copias semanales (primera copia OK el 3/12/2026).
 - [x] Correo de contacto en `src/lib/legal.ts`.
 - [ ] Revisión legal de los textos de términos y privacidad.
+- [ ] Nombre o razón social del responsable de los datos en la Política de privacidad.
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push (pasos en DESPLIEGUE §9).
 - [x] Pruebas automáticas y registro de errores (fase 18).
 - [x] Exportar pedidos a Excel (fase 12).

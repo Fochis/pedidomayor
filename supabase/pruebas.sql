@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 18.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 19.
 
 do $$
 declare
@@ -132,6 +132,22 @@ begin
     if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- ayudante quitado sigue viendo pedidos'; end if;
     execute 'reset role';
   end if;
+
+  -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====
+  perform set_config('request.jwt.claims', '', true);
+  execute 'set local role anon';
+  begin perform public.eliminar_mi_cuenta(); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante elimina cuentas'; end if;
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  if public.archivos_de_mi_cuenta() ? 'comprobantes' then ok := ok + 1; else fallas := fallas || E'\n- lista de archivos de la cuenta'; end if;
+  perform public.eliminar_mi_cuenta();
+  execute 'reset role';
+  if not exists (select 1 from auth.users where id = o) and not exists (select 1 from public.tiendas where id = t)
+     and not exists (select 1 from public.productos where tienda_id = t) and not exists (select 1 from public.pedidos where tienda_id = t) then ok := ok + 1;
+  else fallas := fallas || E'\n- la cuenta no se borró completa'; end if;
+  if x is null or exists (select 1 from auth.users where id = x) then ok := ok + 1; else fallas := fallas || E'\n- se borró otra cuenta'; end if;
 
   if fallas <> '' then raise exception 'PRUEBAS FALLARON (% bien):%', ok, fallas; end if;
   raise exception 'PRUEBAS OK (%)', ok;

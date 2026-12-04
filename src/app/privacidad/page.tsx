@@ -45,12 +45,12 @@ export default function Privacidad() {
       <h2>5. Cuánto tiempo</h2>
       <ul>
         <li>Los pedidos (y su comprobante de pago, si lo subiste) se conservan mientras la tienda tenga su cuenta, para su historial de ventas, salvo que pidas que se borren.</li>
-        <li>Si un negocio elimina su cuenta, se eliminan también su catálogo y sus pedidos.</li>
+        <li>Si un negocio elimina su cuenta (en <b>Perfil → Eliminar mi cuenta</b>), se borran al momento su catálogo, productos, fotos, pedidos y comprobantes de pago.</li>
       </ul>
 
       <h2>6. Tus derechos</h2>
       <p>
-        Puedes pedir <b>acceder, corregir, cancelar (borrar) u oponerte</b> al uso de tus datos (derechos ARCO). Si hiciste un pedido, puedes
+        Puedes pedir <b>acceder, corregir, cancelar (borrar) u oponerte</b> al uso de tus datos (derechos ARCO). Si tienes una cuenta, puedes ver y corregir tus datos en tu panel y borrarlo todo en <b>Perfil → Eliminar mi cuenta</b>. Si hiciste un pedido, puedes
         pedírselo directamente a la tienda o escribirnos a <CanalContacto />. Te responderemos dentro de los plazos de ley. Si no quedas
         conforme, puedes acudir a la Autoridad Nacional de Protección de Datos Personales del Ministerio de Justicia.
       </p>

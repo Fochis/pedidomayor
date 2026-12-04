@@ -7,6 +7,7 @@ import { AGENCIAS_OPCIONES, PAGOS_OPCIONES, type FilaTienda } from "@/lib/db";
 import { CIUDADES } from "@/lib/tiendas";
 import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
 import CambiarClave from "@/components/CambiarClave";
+import EliminarCuenta from "@/components/EliminarCuenta";
 import Aviso, { useAviso } from "../Aviso";
 import TarjetaLink from "../TarjetaLink";
 import { armarTema, variablesTema } from "@/lib/tema";
@@ -306,6 +307,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
               <p className="mt-1 text-xs text-suave">Cierra tu sesión en todos los equipos donde hayas entrado. Tendrás que volver a entrar aquí también.</p>
               <button type="button" className="btn-secundario mt-2 h-10 w-full text-sm" onClick={cerrarTodo}>Cerrar sesión en todos los equipos</button>
             </div>
+            <EliminarCuenta correo={correo} esDueno />
           </section>
         </aside>
       </div>

@@ -97,6 +97,9 @@ Definidas en `next.config.ts`:
 - `/terminos` y `/privacidad` (Ley N.° 29733 de Protección de Datos Personales). Al registrarse hay que aceptarlos.
 - No se guarda el DNI del cliente. No hay cookies de publicidad.
 - El correo de contacto se configura en `src/lib/legal.ts` (`CORREO_CONTACTO`).
+- **Eliminar mi cuenta** (Perfil): pide la contraseña y escribir ELIMINAR. Borra fotos y comprobantes (API de Storage) y luego la cuenta con `eliminar_mi_cuenta()`, que solo puede borrar la cuenta de quien la llama.
+- Términos §5: no cobramos, así que no hay reembolsos; los de cada compra los ve la tienda. El total del catálogo avisa que el envío va aparte.
+- Accesibilidad: todas las imágenes con texto alternativo, foco visible con teclado y revisión de legibilidad de colores en Diseño.
 - Los textos son una base: conviene que los revise un abogado antes del lanzamiento.
 
 ## Configuración en Supabase

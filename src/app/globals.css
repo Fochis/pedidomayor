@@ -56,5 +56,5 @@ body { color: var(--color-ink); font-family: var(--font-sans); -webkit-tap-highl
   .aviso-ok {
     @apply rounded-xl bg-verde-claro p-3 text-sm font-semibold text-verde;
   }
-  button, a, input, select { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-corn; }
+  button, a, input, select, textarea, summary { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-corn; }
 }

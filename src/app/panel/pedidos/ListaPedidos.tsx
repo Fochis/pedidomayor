@@ -1,5 +1,6 @@
 "use client";
 
+import { refrescarCatalogo } from "@/lib/refrescarCatalogo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
@@ -61,6 +62,7 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busqueda
     setGuiaDe(null);
     mostrar(guiaDe?.marcarEnviado ? `Pedido ${p.codigo}: enviado. Avísale con «Escribir al cliente»` : "Guía guardada ✅");
     router.refresh();
+    refrescarCatalogo();
   }
   useEffect(() => {
     if (!comprobante) return;
@@ -87,6 +89,7 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busqueda
     if (error) return mostrar("No se pudo cambiar el estado");
     mostrar(`Pedido ${p.codigo}: ${ESTADOS.find((e) => e.valor === estado)!.texto.toLowerCase()}`);
     router.refresh();
+    refrescarCatalogo();
   }
 
   async function verComprobante(p: FilaPedido) {

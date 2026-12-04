@@ -1,5 +1,6 @@
 "use client";
 
+import { refrescarCatalogo } from "@/lib/refrescarCatalogo";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
@@ -58,6 +59,7 @@ export default function EditorDiseno({ tienda, temaInicial, productos }: Props) 
     setGuardado(tema);
     mostrar("¡Tu catálogo tiene nuevos colores! ✅");
     router.refresh();
+    refrescarCatalogo();
   }
 
   const muestra = productos.map(aProducto);

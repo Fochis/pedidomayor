@@ -135,6 +135,13 @@
 - Tiendas físicas con varias sucursales (hasta 10), cada una con nombre, dirección, referencia y mapa. El catálogo muestra todas con su botón *Cómo llegar*.
 - `supabase/pruebas.sql`: 46 comprobaciones.
 
+## Fase 24 — Más capacidad con los planes gratis
+- La app corre en São Paulo (`gru1`), junto a la base de datos: menos idas y vueltas por consulta.
+- El catálogo se guarda en caché 60 segundos (sin sesión, cliente público). Al guardar en el panel se actualiza al momento con `/api/refrescar`.
+- Las fotos se sirven por `/fotos/…` desde la caché de Vercel (30 días), así casi no se gasta la transferencia gratis de Supabase.
+- Hasta 60 pedidos por hora desde la misma conexión (oficinas y operadores móviles comparten conexión).
+- Prueba de carga antes del cambio: 30 visitas a la vez sin errores, ~1 s por página.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

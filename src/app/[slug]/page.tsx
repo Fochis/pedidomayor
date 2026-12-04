@@ -5,6 +5,14 @@ import { obtenerTienda } from "@/lib/obtenerTienda";
 
 type Props = { params: Promise<{ slug: string }> };
 
+// El catálogo se guarda en caché 60 segundos: muchos clientes pueden entrar a la vez sin
+// consultar la base de datos en cada visita. Cuando el dueño guarda cambios en su panel,
+// se actualiza al momento (ver /api/refrescar).
+export const revalidate = 60;
+export async function generateStaticParams() {
+  return [];
+}
+
 export async function generateViewport({ params }: Props): Promise<Viewport> {
   const tienda = await obtenerTienda((await params).slug);
   return { themeColor: tienda?.tema?.principal ?? "#b0124f" };

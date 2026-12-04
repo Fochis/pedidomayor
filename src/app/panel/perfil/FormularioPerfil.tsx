@@ -1,5 +1,6 @@
 "use client";
 
+import { refrescarCatalogo } from "@/lib/refrescarCatalogo";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
@@ -141,6 +142,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
     setLogo(null);
     mostrar("Perfil del negocio guardado ✅");
     router.refresh();
+    refrescarCatalogo();
   }
 
   async function quitarLogo() {
@@ -151,6 +153,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
     if (ruta) await supabase.storage.from("fotos").remove([ruta]);
     mostrar("Logo quitado");
     router.refresh();
+    refrescarCatalogo();
   }
 
   async function cerrarTodo() {
@@ -170,6 +173,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
     }
     mostrar(valor ? "Te avisaremos por correo ✅" : "Avisos por correo apagados");
     router.refresh();
+    refrescarCatalogo();
   }
 
   async function guardarNombre(e: React.FormEvent) {
@@ -180,6 +184,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
     if (error) return mostrar("No se pudo guardar tu nombre");
     mostrar("Nombre guardado ✅");
     router.refresh();
+    refrescarCatalogo();
   }
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { refrescarCatalogo } from "@/lib/refrescarCatalogo";
 import { useEffect, useMemo, useState } from "react";
 import ExportarInventario from "./ExportarInventario";
 import { useRouter } from "next/navigation";
@@ -218,6 +219,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     setBorrador(null);
     mostrar(borrador.id ? "Producto actualizado ✅" : "Producto agregado ✅");
     router.refresh();
+    refrescarCatalogo();
   }
 
   // Deja en la base de datos exactamente las combinaciones del formulario
@@ -253,6 +255,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     const { error } = await supabase.from("productos").update({ stock: valor }).eq("id", p.id);
     if (error) return mostrar("No se pudo cambiar el stock");
     router.refresh();
+    refrescarCatalogo();
   }
 
   async function cambiarVisible(p: FilaProducto) {
@@ -260,6 +263,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     if (!error) {
       mostrar(p.activo ? "Producto oculto del catálogo" : "Producto visible en el catálogo");
       router.refresh();
+      refrescarCatalogo();
     }
   }
 
@@ -271,6 +275,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     if (ruta) await supabase.storage.from("fotos").remove([ruta]);
     mostrar("Producto eliminado");
     router.refresh();
+    refrescarCatalogo();
   }
 
   const FILTROS: [Filtro, string, number][] = [

@@ -2,6 +2,7 @@
 
 import InstalarApp from "./InstalarApp";
 import InfoTienda, { ChipAbierto, sucursalesDe } from "./InfoTienda";
+import { fotoPorCdn } from "@/lib/fotosCdn";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TEMA_BASE, variablesTema } from "@/lib/tema";
@@ -163,7 +164,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
           <div className="flex items-center gap-4">
             {tienda.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={tienda.logoUrl} alt="" className="h-14 w-14 shrink-0 rounded-2xl bg-white object-cover shadow-lg sm:h-16 sm:w-16" />
+              <img src={fotoPorCdn(tienda.logoUrl)} alt="" className="h-14 w-14 shrink-0 rounded-2xl bg-white object-cover shadow-lg sm:h-16 sm:w-16" />
             ) : (
               <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white font-display text-xl font-extrabold text-mag shadow-lg sm:h-16 sm:w-16 sm:text-2xl" aria-hidden="true">
                 {iniciales(tienda.nombre)}

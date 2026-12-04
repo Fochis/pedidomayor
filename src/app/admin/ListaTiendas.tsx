@@ -8,6 +8,7 @@ import { diaClave, hace, numero, solesCorto } from "@/lib/formato";
 import { descargarExcel, fechaLima, nombreArchivo } from "@/lib/excel";
 import Aviso, { useAviso } from "../panel/Aviso";
 import { PLANES } from "@/lib/planes";
+import { refrescarCatalogo } from "@/lib/refrescarCatalogo";
 
 const PLANES_LIMITE_GRATIS = PLANES.gratis.productos;
 
@@ -114,6 +115,7 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
     setPausando(null);
     mostrar(pausar ? `${t.nombre} quedó pausada` : `${t.nombre} volvió a estar activa ✅`);
     router.refresh();
+    refrescarCatalogo(t.slug);
   }
 
   function abrirPlan(t: TiendaAdmin) {

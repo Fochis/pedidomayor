@@ -20,7 +20,7 @@ export default async function PaginaErrores() {
 
   return (
     <main className="min-h-dvh bg-crema pb-16">
-      <CabeceraAdmin />
+      <CabeceraAdmin activo="errores" />
       <div className="contenedor space-y-6 py-6 lg:py-10">
         <div>
           <Link href="/admin" className="text-sm font-semibold text-mag">← Tiendas</Link>

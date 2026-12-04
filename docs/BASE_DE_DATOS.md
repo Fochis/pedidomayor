@@ -20,6 +20,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 16 | `supabase/fase20.sql` | `mi_invitacion()`: el panel muestra la invitación de ayudante pendiente según el correo de la cuenta, desde cualquier equipo |
 | 17 | `supabase/fase21.sql` | `perfiles` con `dni` y `celular` (validados); `mi_equipo()`: el dueño ve nombre, DNI, correo y celular de sus ayudantes |
 | 18 | `supabase/fase22.sql` | `tiendas`: `horario_semana` (7 días, validado con `pm_horario_valido`), `tipo_local` (virtual/fisica), `referencia`, `ubicacion_lat`/`ubicacion_lng` (dentro del Perú) |
+| 24 | `supabase/fase28.sql` | Herramientas del administrador: tabla privada `cobros` (lo que cada tienda pagó, anotado a mano) con `admin_cobros`, `admin_agregar_cobro`, `admin_borrar_cobro`; tabla privada `historial_admin` (solo se agrega) con `admin_historial` y disparadores que anotan pausas, cambios de plan y errores borrados; `admin_crecimiento(semanas)`; correo a los administradores cuando una tienda pide Pro (`tiendas_pide_pro`) |
 | 23 | `supabase/fase27.sql` | El administrador es una cuenta aparte: se quita el rol a cuentas con tienda o equipo; `admins_cuenta_aparte` impide hacer administrador a una cuenta con tienda o que es ayudante; `pm_no_admin` impide que un administrador cree tienda o entre a un equipo |
 | 22 | `supabase/fase26.sql` | Auditoría: en `tiendas` cualquiera lee solo las columnas públicas (no `dueno`, `plan*`, `pausada_motivo`, `pausada_en`, `avisar_pedidos`); el dueño y su equipo leen su tienda con `mi_tienda()`; `pm_soy_dueno()` en las reglas de miembros, invitaciones y comprobantes; `pedido_para_pago` se pausa tras 100 códigos equivocados por hora; `registrar_comprobante` 20 por hora por IP; `search_path` fijo en 5 funciones; sin permisos TRUNCATE/TRIGGER/REFERENCES para la app. **Ojo:** una columna nueva en `tiendas` no se puede leer hasta darle permiso |
 | 21 | `supabase/fase25.sql` | Seguridad: `pm_ip()` (IP real de Cloudflare), tabla privada `limites`, `pm_exigir_limite`, `limite_api`, disparadores de límite en productos/variantes/tiendas/perfiles/pedidos, límites dentro de 9 funciones, 11 reglas CHECK nuevas y bucket `fotos` solo imágenes de hasta 2 MB |
@@ -169,6 +170,12 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 - `pm_plan_de(tienda)`: plan vigente; un Pro vencido cuenta como Gratis (no se borra nada).
 - Trigger `productos_limites_plan` (solo para la app): Gratis hasta **30** productos (contando los ocultos) y sin precios por mayor extra; Pro hasta **2000**. Si un producto ya tenía escalas y la tienda vuelve a Gratis, se mantienen pero no se pueden cambiar.
 - No hay cobros dentro de la app: el administrador activa el plan Pro a mano.
+
+### Herramientas del administrador (fase 28)
+- `cobros` (privada, sin permisos para la app): tienda, monto (0 a 100 000), medio (Yape, Plin, Transferencia, Efectivo, Otro), fecha (no futura), nota. Si la tienda se borra, el cobro queda con su nombre. Solo por `admin_cobros()`, `admin_agregar_cobro(tienda, monto, medio, fecha, nota)` (60 por hora) y `admin_borrar_cobro(id)`.
+- `historial_admin` (privada): se agrega sola y nadie la edita ni borra. Anota pausas/reactivaciones y cambios de plan (disparador `historial_tiendas`), cobros anotados o borrados y errores borrados (`historial_errores`). Se lee con `admin_historial()` (últimas 500).
+- `admin_crecimiento(semanas)`: por semana (lunes a domingo, hora de Lima) tiendas nuevas, pedidos, ventas y lo cobrado.
+- Disparador `tiendas_pide_pro`: la primera vez que una tienda pide Pro, correo (Brevo) a todos los administradores.
 
 ### Equipo: varias personas por tienda (fase 17)
 - `miembros(tienda_id, usuario, correo, creado)`: ayudantes de una tienda. Una persona ayuda en **una sola** tienda (`unique(usuario)`) y quien ya es dueño o ayudante no puede crear otra tienda.

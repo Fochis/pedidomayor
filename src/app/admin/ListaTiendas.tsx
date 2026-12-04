@@ -9,6 +9,7 @@ import { descargarExcel, fechaLima, nombreArchivo } from "@/lib/excel";
 import Aviso, { useAviso } from "../panel/Aviso";
 import { PLANES } from "@/lib/planes";
 import { refrescarCatalogo } from "@/lib/refrescarCatalogo";
+import { diasDePro, proPorVencer, textoVence } from "@/lib/adminDatos";
 
 const PLANES_LIMITE_GRATIS = PLANES.gratis.productos;
 
@@ -51,7 +52,7 @@ export type TiendaAdmin = {
   plan_solicitado?: string | null;
 };
 
-type Filtro = "todas" | "activas" | "sinProductos" | "sinPedidos" | "pausadas" | "pidenPro" | "pro";
+type Filtro = "todas" | "activas" | "sinProductos" | "sinPedidos" | "pausadas" | "pidenPro" | "pro" | "porVencer";
 type Orden = "nuevas" | "pedidos" | "ventas" | "actividad";
 
 const FILTROS: { valor: Filtro; texto: string; prueba: (t: TiendaAdmin) => boolean }[] = [
@@ -62,6 +63,7 @@ const FILTROS: { valor: Filtro; texto: string; prueba: (t: TiendaAdmin) => boole
   { valor: "pausadas", texto: "Pausadas", prueba: (t) => t.pausada },
   { valor: "pidenPro", texto: "Piden Pro", prueba: (t) => !!t.plan_solicitado },
   { valor: "pro", texto: "Plan Pro", prueba: (t) => t.plan_vigente === "pro" },
+  { valor: "porVencer", texto: "Pro por vencer", prueba: (t) => proPorVencer(t) },
 ];
 
 const DURACIONES = [
@@ -75,7 +77,9 @@ const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es-PE", { 
 
 const MOTIVOS = ["Productos o contenido no permitido", "Reportes de estafa", "Datos falsos", "A pedido del dueño"];
 
-export default function ListaTiendas({ totales, tiendas }: { totales: Totales; tiendas: TiendaAdmin[] }) {
+type Cobrado = { esteMes: number; mesPasado: number; disponible: boolean };
+
+export default function ListaTiendas({ totales, tiendas, cobrado, grafico }: { totales: Totales; tiendas: TiendaAdmin[]; cobrado: Cobrado; grafico: React.ReactNode }) {
   const router = useRouter();
   const { aviso, mostrar } = useAviso();
   const [busqueda, setBusqueda] = useState("");
@@ -95,6 +99,9 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
     return () => window.removeEventListener("keydown", cerrar);
   }, [pausando, cambiando]);
 
+  const porVencer = tiendas
+    .filter((t) => proPorVencer(t))
+    .sort((a, b) => (a.plan_hasta ?? "").localeCompare(b.plan_hasta ?? ""));
   const q = busqueda.trim().toLowerCase();
   const prueba = FILTROS.find((f) => f.valor === filtro)!.prueba;
   const lista = tiendas
@@ -120,7 +127,7 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
 
   function abrirPlan(t: TiendaAdmin) {
     setCambiando(t);
-    setNuevoPlan(t.plan_vigente === "pro" ? "gratis" : "pro");
+    setNuevoPlan(t.plan_vigente === "pro" && !proPorVencer(t) ? "gratis" : "pro");
     setMeses(1);
   }
 
@@ -181,7 +188,7 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
         </p>
       </div>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         {[
           { titulo: "Tiendas", valor: numero(totales.tiendas), nota: `${numero(totales.tiendas_7d)} nuevas esta semana · ${numero(totales.pro ?? 0)} Pro${totales.piden_pro ? ` · ${numero(totales.piden_pro)} piden Pro` : ""}` },
           { titulo: "Cuentas", valor: numero(totales.usuarios), nota: `${numero(totales.sin_tienda)} sin tienda · ${numero(totales.sin_confirmar)} sin confirmar correo` },
@@ -194,7 +201,38 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
             <p className="text-xs text-suave">{t.nota}</p>
           </div>
         ))}
+        <Link href="/admin/cobros" className="tarjeta col-span-2 hover:border-mag lg:col-span-1">
+          <p className="text-sm font-semibold text-suave">Lo que cobraste</p>
+          <p className="font-display text-2xl font-extrabold">{cobrado.disponible ? solesCorto(cobrado.esteMes) : "—"}</p>
+          <p className="text-xs text-suave">este mes · mes pasado {solesCorto(cobrado.mesPasado)} · <span className="font-semibold text-mag">Ver cobros →</span></p>
+        </Link>
       </section>
+
+      {porVencer.length > 0 && (
+        <section className="tarjeta border-corn bg-corn-claro">
+          <h2 className="font-display text-lg font-extrabold text-cafe">⏰ Pro por vencer ({porVencer.length})</h2>
+          <p className="text-sm text-cafe">Tiendas con Pro que vence en los próximos 7 días o que venció hace poco. Escríbeles para cobrar y renovar.</p>
+          <ul className="mt-3 divide-y divide-corn">
+            {porVencer.map((t) => {
+              const dias = diasDePro(t)!;
+              return (
+                <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <div className="min-w-0">
+                    <p className="font-semibold">{t.nombre} <span className={`ml-1 rounded-full px-2 py-0.5 text-xs font-semibold ${dias < 0 ? "bg-mag text-white" : "bg-corn text-ink"}`} suppressHydrationWarning>{textoVence(dias)}</span></p>
+                    <p className="truncate text-sm text-cafe">{t.correo ?? "—"}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Link href={`/admin/cobros?tienda=${t.id}`} className="btn-secundario flex h-9 items-center px-3 text-sm">Anotar cobro</Link>
+                    <button className="btn-secundario h-9 px-3 text-sm" onClick={() => abrirPlan(t)}>Renovar plan</button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {grafico}
 
       <Link href="/admin/errores" className={`tarjeta flex items-center justify-between gap-3 hover:border-mag ${totales.errores_24h ? "border-red-300 bg-red-50" : ""}`}>
         <div>
@@ -258,6 +296,11 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
                       {t.plan_vigente === "pro" ? `Pro${t.plan_hasta ? ` hasta ${fechaCorta(t.plan_hasta)}` : ""}` : "Gratis"}
                     </span>
                     {t.plan_solicitado && <span className="rounded-full bg-corn px-2 py-0.5 text-xs font-semibold text-ink">⭐ Pidió Pro</span>}
+                    {proPorVencer(t) && (
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${diasDePro(t)! < 0 ? "bg-mag text-white" : "bg-corn text-ink"}`} suppressHydrationWarning>
+                        ⏰ {textoVence(diasDePro(t)!)}
+                      </span>
+                    )}
                     {!t.correo_confirmado && <span className="rounded-full bg-corn-claro px-2 py-0.5 text-xs font-semibold text-cafe">Correo sin confirmar</span>}
                   </div>
                   <a href={`/${t.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-mag">/{t.slug} ↗</a>
@@ -292,6 +335,7 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
                   </button>
                 )}
                 <button className="btn-secundario h-10 px-4 text-sm" onClick={() => abrirPlan(t)}>Cambiar plan</button>
+                <Link href={`/admin/cobros?tienda=${t.id}`} className="btn-secundario flex h-10 items-center px-4 text-sm">Anotar cobro</Link>
                 {t.correo && (
                   <a className="btn-secundario flex h-10 items-center px-4 text-sm" href={`mailto:${t.correo}?subject=${encodeURIComponent(`Tu tienda ${t.nombre} en PedidoMayor`)}`}>
                     Escribir correo

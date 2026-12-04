@@ -3,11 +3,11 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 27.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 28.
 
 do $$
 declare
-  t uuid; o uuid; tp int; h uuid; x uuid; he text; cod text; m int; n int; b boolean; hc boolean; e text;
+  t uuid; o uuid; tp int; h uuid; x uuid; a uuid; he text; cod text; m int; n int; b boolean; hc boolean; e text;
   ok int := 0; fallas text := '';
   esc jsonb := '[{"desde":100,"precio":10},{"desde":50,"precio":11}]';
 begin
@@ -178,6 +178,32 @@ begin
     begin insert into public.miembros (tienda_id, usuario) values (t, h); e := 'pasó'; exception when others then e := sqlerrm; end;
     if e like '%administrador%' then ok := ok + 1; else fallas := fallas || E'\n- el administrador entra al equipo de una tienda: ' || e; end if;
     delete from public.admins where usuario = h;
+  end if;
+
+  -- ===== Herramientas del administrador (fase 28): cobros, historial, crecimiento =====
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin perform count(*) from public.cobros; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- un dueño lee los cobros'; end if;
+  begin perform count(*) from public.historial_admin; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- un dueño lee el historial'; end if;
+  begin perform public.admin_agregar_cobro(t, 10, 'Yape', current_date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- un dueño anota cobros'; end if;
+  execute 'reset role';
+  select usuario into a from public.admins limit 1;
+  if a is null then ok := ok + 3;
+  else
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    perform public.admin_agregar_cobro(t, 30, 'Yape', current_date, 'PRUEBA');
+    begin perform public.admin_agregar_cobro(t, -5, 'Yape', current_date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    if e = 'bloqueado' and exists (select 1 from public.admin_cobros() where nota = 'PRUEBA' and monto = 30) then ok := ok + 1;
+    else fallas := fallas || E'\n- cobros del administrador'; end if;
+    perform public.admin_cambiar_plan(t, 'pro', now() + interval '1 month');
+    if exists (select 1 from public.admin_historial() where accion = 'anotó cobro') and exists (select 1 from public.admin_historial() where accion = 'cambió plan') then ok := ok + 1;
+    else fallas := fallas || E'\n- el historial no anota las acciones'; end if;
+    if (select count(*) from public.admin_crecimiento(12)) = 12 then ok := ok + 1; else fallas := fallas || E'\n- crecimiento por semana'; end if;
+    execute 'reset role';
   end if;
 
   -- ===== Sucursales (fase 23) =====

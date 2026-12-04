@@ -164,6 +164,14 @@
 - El panel de tienda ya no muestra el enlace a Administración; el administrador entra directo a `/admin`.
 - Cuenta de administrador nueva (aparte, sin tienda) agregada el 4/12/2026. Se borraron dos cuentas sin uso (una con una tienda vacía).
 
+## Fase 28 — Herramientas del administrador
+- **Cobros** (`/admin/cobros`): anotar lo que paga cada tienda (la app no cobra), totales del mes, del mes pasado y por tienda, Excel.
+- **Pro por vencer**: aviso en `/admin` de las tiendas cuyo Pro vence en 7 días o venció hace poco, con filtro y etiqueta en cada tienda.
+- **Crecimiento por semana**: gráfico de tiendas nuevas, pedidos, ventas y lo cobrado (12 semanas).
+- **Correo** a los administradores cuando una tienda pide Pro.
+- **Historial** (`/admin/historial`): pausas, cambios de plan, cobros y errores borrados, sin poder editarse.
+- Menú en la cabecera de Administración: Tiendas · Cobros · Historial · Errores.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

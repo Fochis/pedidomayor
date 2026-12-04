@@ -11,6 +11,9 @@ import EliminarCuenta from "@/components/EliminarCuenta";
 import Aviso, { useAviso } from "../Aviso";
 import TarjetaLink from "../TarjetaLink";
 import { armarTema, variablesTema } from "@/lib/tema";
+import { resumirSemana, semanaVacia, semanaValida, type Semana } from "@/lib/horario";
+import EditorHorario from "./EditorHorario";
+import EditorUbicacion, { type Ubicacion } from "./EditorUbicacion";
 
 type Props = { tienda: FilaTienda; correo: string; usuarioId: string; miNombre: string };
 
@@ -24,8 +27,15 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
   const [nombre, setNombre] = useState(tienda.nombre);
   const [descripcion, setDescripcion] = useState(tienda.descripcion);
   const [ciudad, setCiudad] = useState(tienda.ciudad ?? "");
-  const [direccion, setDireccion] = useState(tienda.direccion ?? "");
-  const [horario, setHorario] = useState(tienda.horario ?? "");
+  const [semana, setSemana] = useState<Semana>(semanaValida(tienda.horario_semana) ? tienda.horario_semana : semanaVacia());
+  const [mostrarHorario, setMostrarHorario] = useState(!!tienda.horario_semana || !!tienda.horario);
+  const horario = mostrarHorario ? resumirSemana(semana) : "";
+  const [ubicacion, setUbicacion] = useState<Ubicacion>({
+    tipo: tienda.tipo_local ?? (tienda.direccion ? "fisica" : "virtual"),
+    direccion: tienda.direccion ?? "",
+    referencia: tienda.referencia ?? "",
+    punto: tienda.ubicacion_lat != null && tienda.ubicacion_lng != null ? { lat: Number(tienda.ubicacion_lat), lng: Number(tienda.ubicacion_lng) } : null,
+  });
   const [ruc, setRuc] = useState(tienda.ruc ?? "");
   const [celular, setCelular] = useState(tienda.whatsapp.slice(2));
   const [pagos, setPagos] = useState(tienda.pagos);
@@ -58,6 +68,9 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
     const rucLimpio = ruc.replace(/\D/g, "");
     if (nombre.trim().length < 2) return setError("Escribe el nombre de tu negocio.");
     if (!/^9\d{8}$/.test(numero)) return setError("El WhatsApp debe tener 9 dígitos y empezar con 9.");
+    if (mostrarHorario && !semanaValida(semana)) return setError("Revisa el horario: la hora de cierre debe ser después de la de apertura.");
+    const fisica = ubicacion.tipo === "fisica";
+    if (fisica && ubicacion.direccion.trim().length < 5) return setError("Escribe la dirección de tu tienda física.");
     if (rucLimpio && !/^(10|15|17|20)\d{9}$/.test(rucLimpio)) return setError("El RUC debe tener 11 dígitos y empezar con 10, 15, 17 o 20.");
     if (!pagos.length) return setError("Elige al menos una forma de pago.");
     if (!agencias.length) return setError("Elige al menos una agencia de envío.");
@@ -83,8 +96,13 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
         nombre: nombre.trim(),
         descripcion: descripcion.trim(),
         ciudad: ciudad.trim() || null,
-        direccion: direccion.trim() || null,
-        horario: horario.trim() || null,
+        horario: horario || null,
+        horario_semana: mostrarHorario ? semana : null,
+        tipo_local: ubicacion.tipo,
+        direccion: fisica ? ubicacion.direccion.trim() : null,
+        referencia: fisica ? ubicacion.referencia.trim() || null : null,
+        ubicacion_lat: fisica ? ubicacion.punto?.lat ?? null : null,
+        ubicacion_lng: fisica ? ubicacion.punto?.lng ?? null : null,
         ruc: rucLimpio || null,
         whatsapp: `51${numero}`,
         pagos,
@@ -197,17 +215,11 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
                 <datalist id="ciudades">{CIUDADES.map((c) => <option key={c} value={c} />)}</datalist>
               </label>
               <label className="campo">
-                Horario de atención
-                <input maxLength={80} value={horario} onChange={(e) => setHorario(e.target.value)} placeholder="Ej.: Lun a Sáb · 8 a. m. – 7 p. m." />
-              </label>
-              <label className="campo">
-                Dirección o galería <span className="font-normal">(opcional)</span>
-                <input maxLength={120} value={direccion} onChange={(e) => setDireccion(e.target.value)} placeholder="Ej.: Galería Central, puesto 214" />
-              </label>
-              <label className="campo">
                 RUC <span className="font-normal">(opcional)</span>
                 <input inputMode="numeric" maxLength={11} value={ruc} onChange={(e) => setRuc(e.target.value.replace(/\D/g, ""))} placeholder="11 dígitos" />
               </label>
+              <EditorHorario semana={semana} alCambiar={setSemana} mostrar={mostrarHorario} alMostrar={setMostrarHorario} anterior={tienda.horario_semana ? null : tienda.horario} />
+              <EditorUbicacion valor={ubicacion} alCambiar={setUbicacion} ciudad={ciudad} />
             </div>
           </section>
 

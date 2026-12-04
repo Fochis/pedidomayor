@@ -86,6 +86,10 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 
 > Solo cuentan como venta los pedidos **pagados, enviados o entregados**.
 
+## Horario y ubicación (Perfil)
+- **Horario:** marca los días que atiendes y elige la hora de apertura y cierre. Con *Copiar el lunes de martes a viernes* lo llenas rápido. Tus clientes ven si estás **abierto ahora** y tu horario de toda la semana.
+- **¿Dónde atiendes?** Elige **Solo tienda virtual** (no se muestra dirección) o **Tengo tienda física**. Si es física, escribe la dirección y una referencia, y marca el punto exacto: estando en tu tienda toca *Usar mi ubicación*, o en Google Maps toca tu tienda → *Compartir* → *Copiar vínculo* y pégalo. Tus clientes verán el mapa y el botón *Cómo llegar*.
+
 ## 8. Cuida tu cuenta
 - Usa una contraseña de **8 o más caracteres con letras y números**, distinta a la de tu correo o redes.
 - Para cambiarla: **Perfil → Tu cuenta → Cambiar contraseña** (te pedirá la actual).

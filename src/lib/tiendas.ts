@@ -38,6 +38,11 @@ export type Tienda = {
   logoUrl?: string;
   ciudad?: string;
   horario?: string;
+  horarioSemana?: (import("./horario").Tramo | null)[]; // por días (fase 22)
+  tipoLocal?: "virtual" | "fisica";
+  direccion?: string;
+  referencia?: string;
+  ubicacion?: { lat: number; lng: number };
   tema?: Tema; // colores elegidos por el negocio
   demo?: boolean; // tienda de demostración: el pedido no llega a ninguna tienda real
   pausada?: boolean; // pausada por el administrador: no muestra el catálogo

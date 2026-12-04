@@ -1,6 +1,7 @@
 "use client";
 
 import InstalarApp from "./InstalarApp";
+import InfoTienda, { ChipAbierto } from "./InfoTienda";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TEMA_BASE, variablesTema } from "@/lib/tema";
@@ -177,7 +178,12 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
             <li className="chip">🚚 Envíos a todo el Perú</li>
             <li className="chip">💳 {tienda.pagos.join(" · ")}</li>
             {tienda.ciudad && <li className="chip">📍 {tienda.ciudad}</li>}
-            {tienda.horario && <li className="chip">🕘 {tienda.horario}</li>}
+            {tienda.tipoLocal === "fisica" && tienda.direccion ? (
+              <li className="chip"><a href="#ubicacion" className="underline-offset-2 hover:underline">🏬 Tienda física · ver ubicación</a></li>
+            ) : (
+              <li className="chip">🛒 Tienda virtual</li>
+            )}
+            <ChipAbierto tienda={tienda} />
           </ul>
           <div className="relative mt-5 max-w-2xl">
             <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
@@ -346,6 +352,10 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
           cerrar={() => setEligiendo(null)}
         />
       )}
+
+      <div id="ubicacion" className="scroll-mt-4">
+        <InfoTienda tienda={tienda} />
+      </div>
 
       <footer className="border-t border-linea py-6 text-center text-xs text-suave">
         {!tienda.demo && (

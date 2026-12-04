@@ -14,6 +14,11 @@ export type FilaTienda = {
   ciudad: string | null;
   direccion: string | null;
   horario: string | null;
+  horario_semana?: (import("./horario").Tramo | null)[] | null; // fase 22
+  tipo_local?: "virtual" | "fisica";
+  referencia?: string | null;
+  ubicacion_lat?: number | string | null;
+  ubicacion_lng?: number | string | null;
   ruc: string | null;
   logo_url: string | null;
   color_principal: string | null;
@@ -135,6 +140,14 @@ export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
     logoUrl: t.logo_url ?? undefined,
     ciudad: t.ciudad ?? undefined,
     horario: t.horario ?? undefined,
+    horarioSemana: t.horario_semana ?? undefined,
+    tipoLocal: t.tipo_local ?? "virtual",
+    direccion: t.tipo_local === "fisica" ? t.direccion ?? undefined : undefined,
+    referencia: t.tipo_local === "fisica" ? t.referencia ?? undefined : undefined,
+    ubicacion:
+      t.tipo_local === "fisica" && t.ubicacion_lat != null && t.ubicacion_lng != null
+        ? { lat: Number(t.ubicacion_lat), lng: Number(t.ubicacion_lng) }
+        : undefined,
     tema: armarTema({ principal: t.color_principal, acento: t.color_acento, fondo: t.color_fondo, cabecera: t.estilo_cabecera }),
   };
 }

@@ -123,6 +123,12 @@
 - El dueño los ve en **Equipo** (celular con enlace a WhatsApp). Nadie más los ve, y dejan de verse si el ayudante sale del equipo.
 - `supabase/pruebas.sql`: 41 comprobaciones.
 
+## Fase 22 — Horario por días y ubicación
+- Perfil: horario con casillas por día y horas de apertura y cierre (botón para copiar el lunes); se arma solo el resumen.
+- Perfil: "¿Dónde atiendes?" → solo tienda virtual o tienda física con dirección, referencia y punto exacto (usar mi ubicación o pegar link de Google Maps), con vista del mapa (OpenStreetMap, sin claves).
+- Catálogo: chip "Abierto ahora / Cerrado · abre …" con la hora de Lima, chip de tienda física o virtual, y sección "Dónde estamos" con mapa, botón "Cómo llegar" y horario de la semana.
+- Se permite la ubicación del navegador solo en nuestra propia página (`Permissions-Policy: geolocation=(self)`).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

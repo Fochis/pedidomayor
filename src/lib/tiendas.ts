@@ -10,12 +10,15 @@ export type Producto = {
   precioMenor: number; // precio por unidad cuando compra poco
   precioMayor: number; // precio por unidad desde `minimoMayor`
   minimoMayor: number; // unidades desde las que aplica el precio por mayor
+  escalas?: Escala[]; // más precios por mayor: desde más unidades, precio más bajo
   color: string;
   forma: Forma;
   fotoUrl?: string; // foto real subida por el negocio
   stock?: number | null; // null o ausente = no controla stock
   variantes?: Variante[]; // tallas y colores; si hay, el cliente elige una
 };
+
+export type Escala = { desde: number; precio: number };
 
 export type Variante = {
   id: string;
@@ -56,7 +59,8 @@ const tiendas: Tienda[] = [
     agencias: ["Shalom", "Olva Courier", "Marvisur", "Cruz del Sur Cargo", "Otra agencia"],
     productos: [
       {
-        id: "p1", nombre: "Polera algodón", categoria: "Poleras", precioMenor: 15, precioMayor: 12, minimoMayor: 12, color: "#2a9d8f", forma: "polera",
+        id: "p1", nombre: "Polera algodón", categoria: "Poleras", precioMenor: 15, precioMayor: 12, minimoMayor: 12,
+        escalas: [{ desde: 50, precio: 11 }, { desde: 100, precio: 10 }], color: "#2a9d8f", forma: "polera",
         variantes: ["S", "M", "L", "XL"].flatMap((talla) =>
           ["Negro", "Blanco", "Verde"].map((color) => ({ id: `p1-${talla}-${color}`, talla, color, stock: talla === "XL" && color === "Verde" ? 0 : 30 })),
         ),

@@ -27,6 +27,9 @@ Esta guía explica, paso a paso, cómo usar PedidoMayor para vender por mayor.
 1. Toca **+ Agregar producto**.
 2. Sube la foto, escribe nombre y categoría.
 3. Pon el **precio por menor**, el **precio por mayor** y **desde cuántas unidades** aplica el precio por mayor.
+   ¿Quieres premiar a quien compra más? En **Más precios por mayor** toca **+ Agregar otro precio por mayor** (hasta 3).
+   Ej.: por mayor S/ 12 desde 12, **desde 50 a S/ 10** y **desde 100 a S/ 9**. Cada precio extra debe ser desde más unidades y más barato que el anterior.
+   El catálogo le muestra al cliente cuánto le falta para el siguiente precio.
 4. En **Stock en almacén** escribe cuántas unidades tienes y cuándo quieres que te avisemos (ej. cuando queden 12).
    Si lo dejas vacío, ese producto no controla stock.
 5. ¿Vendes en tallas o colores? Toca **+ Tallas y colores**:

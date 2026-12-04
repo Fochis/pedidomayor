@@ -15,6 +15,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
 | 9 | `supabase/fase10.sql` | Número de envío: columnas `pedidos.guia` y `guia_clave`, que el dueño puede editar |
+| 10 | `supabase/fase13.sql` | Más de un precio por mayor: columna `productos.escalas`, funciones `pm_escalas_validas` y `pm_precio`, y `registrar_pedido` con escalas |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -45,6 +46,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | nombre, categoria | text | |
 | precio_menor, precio_mayor | numeric(10,2) | > 0 |
 | minimo_mayor | int | ≥ 2, cantidad desde la que aplica el precio por mayor |
+| escalas | jsonb | Más precios por mayor: `[{"desde": 50, "precio": 10}, …]`, hasta 3; cada uno desde más unidades y con precio más bajo que el anterior (lo revisa `pm_escalas_validas`). `[]` = solo un precio por mayor |
 | foto_url | text | |
 | activo | boolean | `false` = oculto del catálogo |
 | stock | int | `null` = sin control de stock; ≥ 0 |
@@ -111,6 +113,7 @@ Cada fila es una combinación de talla y/o color de un producto.
 - Si el código ya existe para esa tienda, no duplica (`on conflict do nothing`).
 - **Desde la fase 6** también valida los datos del cliente en el servidor: nombre de 5 a 80 letras con nombre y apellido, celular peruano `9XXXXXXXX`, ciudad de 2 a 40 letras, y pago y agencia que la tienda realmente ofrece. No pide más de lo que hay en stock.
 - **Desde la fase 7:** si el producto tiene tallas/colores, cada línea debe traer `variante_id` (si no, se ignora) y no se pide más que el stock de esa variante. El **precio por mayor se calcula con el total de unidades del producto** sumando todas sus tallas y colores (ej. 6 S + 6 M = 12 → precio por mayor).
+- **Desde la fase 13:** el precio por unidad sale de `pm_precio(menor, mayor, minimo, escalas, unidades)`: precio por menor si no llega al mínimo; si llega, el de la escala más alta alcanzada (o el precio por mayor).
 - **Límites:** máximo 5 pedidos por celular por tienda en 1 hora, 15 por conexión en 1 hora y 300 por tienda al día. Si se pasa, responde `demasiados pedidos, intenta más tarde`.
 
 ### `pedidos_limite` (privada, solo interna)

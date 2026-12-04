@@ -31,6 +31,7 @@ export type FilaProducto = {
   precio_menor: number | string;
   precio_mayor: number | string;
   minimo_mayor: number;
+  escalas?: { desde: number; precio: number | string }[] | null; // más precios por mayor (fase 13)
   foto_url: string | null;
   activo: boolean;
   stock: number | null;
@@ -103,6 +104,7 @@ export function aProducto(f: FilaProducto, i: number): Producto {
     precioMenor: Number(f.precio_menor),
     precioMayor: Number(f.precio_mayor),
     minimoMayor: f.minimo_mayor,
+    escalas: (f.escalas ?? []).map((e) => ({ desde: Number(e.desde), precio: Number(e.precio) })),
     color: COLORES[i % COLORES.length],
     forma: "polera",
     fotoUrl: f.foto_url ?? undefined,

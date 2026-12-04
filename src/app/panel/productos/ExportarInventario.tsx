@@ -24,6 +24,7 @@ export default function ExportarInventario({ productos, tienda }: { productos: F
           { titulo: "Precio por menor", ancho: 14, tipo: "soles", valor: (p) => Number(p.precio_menor) },
           { titulo: "Precio por mayor", ancho: 14, tipo: "soles", valor: (p) => Number(p.precio_mayor) },
           { titulo: "Por mayor desde (und.)", ancho: 12, tipo: "numero", valor: (p) => p.minimo_mayor },
+          { titulo: "Más precios por mayor", ancho: 26, valor: (p) => (p.escalas ?? []).map((e) => `desde ${e.desde}: S/ ${Number(e.precio).toFixed(2)}`).join(" · ") },
           { titulo: "Stock", ancho: 10, tipo: "numero", valor: (p) => p.stock },
           { titulo: "Avisar con (stock mínimo)", ancho: 12, tipo: "numero", valor: (p) => (p.stock === null ? null : p.stock_minimo) },
           { titulo: "Valor a precio por mayor", ancho: 15, tipo: "soles", valor: (p) => (p.stock === null ? null : p.stock * Number(p.precio_mayor)) },

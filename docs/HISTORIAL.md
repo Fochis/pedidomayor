@@ -71,6 +71,12 @@
 - Pedidos en `.xlsx` por rango de fechas (Resumen, Pedidos y Detalle de productos), clientes e inventario (con tallas y colores).
 - Archivos armados en el navegador con `write-excel-file` (se carga solo al descargar); fechas en hora de Lima, montos con formato S/, celulares y guías como texto.
 
+## Fase 13 — Más de un precio por mayor
+- Hasta 3 precios por mayor extra por producto (ej. 12+ S/ 12, 50+ S/ 10, 100+ S/ 9) en `productos.escalas` (`fase13.sql`), revisados por la base de datos.
+- `registrar_pedido` calcula el precio con `pm_precio`, sumando todas las tallas y colores del producto.
+- Catálogo: escalas en la tarjeta y en el selector de tallas, aviso “faltan N para S/ X” y etiqueta “hasta −X%”.
+- Panel: editor “Más precios por mayor” en Productos, escalas en la lista y columna en el Excel de inventario.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

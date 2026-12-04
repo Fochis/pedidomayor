@@ -26,6 +26,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 - **Aviso por correo** con el detalle de cada pedido nuevo (se puede apagar en Perfil).
 - **Número de envío:** guía y clave de recojo de la agencia, incluidas en el mensaje al cliente.
 - **Comprobante de pago:** el cliente sube la captura de su Yape/Plin y el dueño la ve en Pedidos (carpeta privada).
+- **Más de un precio por mayor:** hasta 3 precios extra por cantidad (ej. 50+ y 100+), con aviso de cuánto falta para el siguiente.
 - **Exportar a Excel:** pedidos por rango de fechas (resumen, pedidos y detalle), clientes e inventario.
 - **Clientes:** lista armada desde los pedidos, con frecuentes, clientes por recuperar, mensaje de WhatsApp con su nombre y copiar números.
 - **Pedidos:** filtro por estado, búsqueda, detalle, cambio de estado (Nuevo → Pagado → Enviado → Entregado / Cancelado) y botón para escribir al cliente por WhatsApp.

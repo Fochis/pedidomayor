@@ -7,7 +7,7 @@ import ProductoImagen from "./ProductoImagen";
 import { CIUDADES, type Producto, type Tienda } from "@/lib/tiendas";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import {
-  calcularLineas, claveCarrito, linkWhatsApp, mensajeWhatsApp, nombreVariante, soles, totales, unidadesProducto, validarCliente,
+  avisoEscala, calcularLineas, claveCarrito, escalasDe, linkWhatsApp, precioUnitario, mensajeWhatsApp, nombreVariante, soles, totales, unidadesProducto, validarCliente,
   type Carrito, type DatosEnvio, type Linea,
 } from "@/lib/pedido";
 
@@ -240,8 +240,10 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
             {visibles.map((p) => {
               const conVariantes = !!p.variantes?.length;
               const cant = unidadesProducto(p, carrito);
-              const faltan = p.minimoMayor - cant;
-              const descuento = Math.round((1 - p.precioMayor / p.precioMenor) * 100);
+              const aviso = avisoEscala(p, cant);
+              const escalas = escalasDe(p);
+              const mejor = escalas[escalas.length - 1].precio;
+              const descuento = Math.round((1 - mejor / p.precioMenor) * 100);
               const agotado = conVariantes ? p.variantes!.every((v) => v.stock === 0) : p.stock === 0;
               const pocos = p.stock != null && p.stock > 0 && p.stock <= 24;
               return (
@@ -256,7 +258,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                     )}
                     {descuento > 0 && (
                       <span className="absolute -left-1 -top-1 rounded-full bg-corn px-2 py-0.5 text-xs font-extrabold text-ink shadow sm:left-2 sm:top-2">
-                        −{descuento}%
+                        {escalas.length > 1 ? "hasta " : ""}−{descuento}%
                       </span>
                     )}
                   </div>
@@ -273,6 +275,11 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                         <dd className="font-bold text-verde">{soles(p.precioMayor)}</dd>
                       </div>
                     </dl>
+                    {escalas.length > 1 && (
+                      <p className="mt-1.5 text-xs font-semibold text-verde">
+                        {escalas.slice(1).map((e) => `${e.desde}+ u.: ${soles(e.precio)}`).join(" · ")}
+                      </p>
+                    )}
                     {pocos && cant === 0 && (
                       <span className="mt-2 inline-block self-start rounded-full bg-mag/10 px-2 py-0.5 text-xs font-semibold text-mag-oscuro">
                         ¡Quedan {p.stock}!
@@ -287,10 +294,10 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                     {cant > 0 && (
                       <span
                         className={`mt-2 inline-block self-start rounded-full px-2 py-0.5 text-xs font-semibold ${
-                          faltan <= 0 ? "bg-verde-claro text-verde" : "bg-corn-claro text-cafe"
+                          aviso.conMayor ? "bg-verde-claro text-verde" : "bg-corn-claro text-cafe"
                         }`}
                       >
-                        {faltan <= 0 ? "✓ Precio por mayor aplicado" : `Faltan ${faltan} para precio por mayor`}
+                        {aviso.texto}
                       </span>
                     )}
                     {conVariantes ? (
@@ -577,8 +584,9 @@ type SelectorProps = {
 function SelectorVariantes({ p, carrito, cambiar, fijar, cerrar }: SelectorProps) {
   const vs = p.variantes ?? [];
   const total = unidadesProducto(p, carrito);
-  const faltan = p.minimoMayor - total;
-  const precio = total >= p.minimoMayor ? p.precioMayor : p.precioMenor;
+  const aviso = avisoEscala(p, total);
+  const precio = precioUnitario(p, total);
+  const escalas = escalasDe(p);
   // Agrupar por talla (si hay tallas) para que sea fácil de leer
   const grupos = Array.from(new Set(vs.map((v) => v.talla ?? ""))).map((talla) => ({
     talla,
@@ -598,7 +606,8 @@ function SelectorVariantes({ p, carrito, cambiar, fijar, cerrar }: SelectorProps
           <div className="min-w-0 flex-1">
             <h2 id="titulo-variantes" className="font-display text-xl font-extrabold leading-tight">{p.nombre}</h2>
             <p className="mt-1 text-sm text-suave">
-              {soles(p.precioMenor)} c/u · <b className="text-verde">{soles(p.precioMayor)} desde {p.minimoMayor} u.</b> (puedes mezclar tallas y colores)
+              {soles(p.precioMenor)} c/u ·{" "}
+              <b className="text-verde">{escalas.map((e) => `${soles(e.precio)} desde ${e.desde} u.`).join(" · ")}</b> (puedes mezclar tallas y colores)
             </p>
           </div>
           <button className="h-10 w-10 shrink-0 rounded-full text-2xl text-suave" aria-label="Cerrar" onClick={cerrar}>×</button>
@@ -643,12 +652,8 @@ function SelectorVariantes({ p, carrito, cambiar, fijar, cerrar }: SelectorProps
         </div>
 
         <div className="space-y-2 border-t border-linea p-5 pb-[max(20px,env(safe-area-inset-bottom))]">
-          <p className={`text-center text-sm font-semibold ${total === 0 ? "text-suave" : faltan <= 0 ? "text-verde" : "text-cafe"}`}>
-            {total === 0
-              ? "Elige cuántas quieres de cada una"
-              : faltan <= 0
-                ? `✓ ${total} unidades a ${soles(precio)} c/u (precio por mayor)`
-                : `${total} unidades · faltan ${faltan} para el precio por mayor`}
+          <p className={`text-center text-sm font-semibold ${total === 0 ? "text-suave" : aviso.conMayor ? "text-verde" : "text-cafe"}`}>
+            {total === 0 ? "Elige cuántas quieres de cada una" : `${total} unidades · ${aviso.texto}`}
           </p>
           <button className="btn-principal w-full" onClick={cerrar}>{total > 0 ? `Listo · ${soles(total * precio)}` : "Cerrar"}</button>
         </div>

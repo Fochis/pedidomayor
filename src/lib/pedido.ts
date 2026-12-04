@@ -1,4 +1,4 @@
-import type { Producto, Tienda, Variante } from "./tiendas";
+import type { Escala, Producto, Tienda, Variante } from "./tiendas";
 
 // Clave del carrito: "idProducto" o "idProducto~idVariante" (talla/color) -> cantidad
 export type Carrito = Record<string, number>;
@@ -50,8 +50,31 @@ const formatoCelular = (c: string) => c.replace(/\D/g, "").replace(/(\d{3})(\d{3
 
 export const soles = (n: number) => `S/ ${n.toFixed(2)}`;
 
+// Todos los precios por mayor del producto, de menos a más unidades
+export function escalasDe(p: Producto): Escala[] {
+  return [{ desde: p.minimoMayor, precio: p.precioMayor }, ...[...(p.escalas ?? [])].sort((a, b) => a.desde - b.desde)];
+}
+
+// Precio por unidad según cuántas unidades del producto lleva (sumando tallas y colores)
 export function precioUnitario(p: Producto, cantidad: number) {
-  return cantidad >= p.minimoMayor ? p.precioMayor : p.precioMenor;
+  let precio = p.precioMenor;
+  for (const e of escalasDe(p)) if (cantidad >= e.desde) precio = e.precio;
+  return precio;
+}
+
+// Próximo precio más bajo que todavía no alcanza (para decirle "faltan N para S/ X")
+export function siguienteEscala(p: Producto, cantidad: number): Escala | undefined {
+  return escalasDe(p).find((e) => e.desde > cantidad);
+}
+
+// Mensaje corto según cuántas lleva: "Faltan 5 para precio por mayor" o "✓ S/ 12.00 c/u · faltan 38 para S/ 11.00"
+export function avisoEscala(p: Producto, cantidad: number) {
+  const conMayor = cantidad >= p.minimoMayor;
+  const sig = siguienteEscala(p, cantidad);
+  if (!conMayor) return { conMayor, texto: `Faltan ${p.minimoMayor - cantidad} para precio por mayor` };
+  const actual = soles(precioUnitario(p, cantidad));
+  if (sig) return { conMayor, texto: `✓ ${actual} c/u · faltan ${sig.desde - cantidad} para ${soles(sig.precio)}` };
+  return { conMayor, texto: p.escalas?.length ? `✓ Mejor precio: ${actual} c/u` : "✓ Precio por mayor aplicado" };
 }
 
 export function calcularLineas(tienda: Tienda, carrito: Carrito): Linea[] {
@@ -59,7 +82,7 @@ export function calcularLineas(tienda: Tienda, carrito: Carrito): Linea[] {
     const total = unidadesProducto(p, carrito);
     if (total <= 0) return [];
     const pu = precioUnitario(p, total);
-    const esMayor = total >= p.minimoMayor && pu === p.precioMayor;
+    const esMayor = total >= p.minimoMayor;
     const partes: { clave: string; variante?: Variante }[] = p.variantes?.length
       ? p.variantes.map((v) => ({ clave: claveCarrito(p.id, v.id), variante: v }))
       : [{ clave: p.id }];

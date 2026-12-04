@@ -27,7 +27,10 @@ type Borrador = {
   tallas: string[];
   colores: string[];
   stockVar: Record<string, string>; // "talla|color" -> unidades ("" = sin control)
+  escalas: { desde: string; precio: string }[]; // más precios por mayor (opcional, hasta 3)
 };
+
+const MAX_ESCALAS = 3;
 
 const claveVar = (talla: string | null, color: string | null) => `${talla ?? ""}|${color ?? ""}`;
 
@@ -51,7 +54,7 @@ type Filtro = "todos" | "bajo" | "agotado" | "oculto";
 
 const VACIO: Borrador = {
   nombre: "", categoria: "", precioMenor: "", precioMayor: "", minimoMayor: "12", stock: "", stockMinimo: "6", fotoUrl: null,
-  tallas: [], colores: [], stockVar: {},
+  tallas: [], colores: [], stockVar: {}, escalas: [],
 };
 
 export default function GestionProductos({ tienda, productos, usuarioId }: Props) {
@@ -112,6 +115,9 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
             tallas: unicos(vs.map((v) => v.talla)),
             colores: unicos(vs.map((v) => v.color)),
             stockVar: Object.fromEntries(vs.map((v) => [claveVar(v.talla, v.color), v.stock === null ? "" : String(v.stock)])),
+            escalas: [...(p.escalas ?? [])]
+              .sort((a, b) => Number(a.desde) - Number(b.desde))
+              .map((e) => ({ desde: String(e.desde), precio: String(Number(e.precio)) })),
           }
         : { ...VACIO, categoria: categoria || categorias[0] || "" },
     );
@@ -130,6 +136,19 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     if (mayor > menor) return setError("El precio por mayor debe ser igual o menor que el precio por menor.");
     if (!(minimo >= 2)) return setError("La cantidad para precio por mayor debe ser 2 o más.");
     if (stock !== null && !(stock >= 0)) return setError("El stock debe ser 0 o más (o déjalo vacío).");
+    // Más precios por mayor: cada uno desde más unidades y con precio más bajo que el anterior
+    const escalas: { desde: number; precio: number }[] = [];
+    let previo = { desde: minimo, precio: mayor };
+    for (const e of borrador.escalas.filter((x) => x.desde.trim() || x.precio.trim())) {
+      const desde = Math.round(Number(e.desde));
+      const precio = Math.round(Number(e.precio.replace(",", ".")) * 100) / 100;
+      if (!(desde > previo.desde)) return setError(`Cada precio por mayor extra debe ser desde más unidades que el anterior (más de ${previo.desde}).`);
+      if (!(precio > 0) || !(precio < previo.precio)) return setError(`El precio desde ${desde} unidades debe ser menor que ${soles(previo.precio)}.`);
+      if (desde > 100000) return setError("La cantidad es demasiado grande.");
+      escalas.push({ desde, precio });
+      previo = { desde, precio };
+    }
+    if (escalas.length > MAX_ESCALAS) return setError(`Puedes poner hasta ${MAX_ESCALAS} precios por mayor extra.`);
     const combos = combinaciones(borrador);
     if (combos.length > 120) return setError("Son demasiadas combinaciones de talla y color (máximo 120).");
 
@@ -158,6 +177,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
       precio_menor: menor,
       precio_mayor: mayor,
       minimo_mayor: minimo,
+      escalas,
       stock_minimo: stockMinimo,
       foto_url: fotoUrl,
       // Con tallas/colores el stock del producto es la suma de ellas (lo calcula la base de datos)
@@ -345,6 +365,9 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
                       <span className="text-suave"> · </span>
                       <b className="text-verde">{soles(p.precioMayor)}</b>
                       <span className="text-xs text-suave"> desde {p.minimoMayor}</span>
+                      {!!p.escalas?.length && (
+                        <span className="block text-xs text-verde">{p.escalas.map((e) => `${e.desde}+: ${soles(e.precio)}`).join(" · ")}</span>
+                      )}
                     </td>
                     <td className="lg:px-4 lg:py-3">
                       <ControlStock fila={fila} alCambiar={(n) => ajustarStock(fila, n)} />
@@ -415,6 +438,8 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
               Precio por mayor desde (unidades)
               <input required inputMode="numeric" value={borrador.minimoMayor} onChange={(e) => setBorrador({ ...borrador, minimoMayor: e.target.value.replace(/\D/g, "") })} />
             </label>
+
+            <EditorEscalas borrador={borrador} setBorrador={setBorrador} />
 
             <EditorVariantes borrador={borrador} setBorrador={setBorrador} />
 
@@ -641,5 +666,42 @@ function EditorVariantes({ borrador, setBorrador }: { borrador: Borrador; setBor
         Quitar tallas y colores
       </button>
     </fieldset>
+  );
+}
+
+// Más precios por mayor: "desde 50 unidades a S/ 10", "desde 100 a S/ 9"…
+function EditorEscalas({ borrador, setBorrador }: { borrador: Borrador; setBorrador: (b: Borrador) => void }) {
+  const cambiar = (i: number, campo: "desde" | "precio", valor: string) =>
+    setBorrador({ ...borrador, escalas: borrador.escalas.map((e, j) => (j === i ? { ...e, [campo]: valor } : e)) });
+  const quitar = (i: number) => setBorrador({ ...borrador, escalas: borrador.escalas.filter((_, j) => j !== i) });
+  const agregar = () => {
+    const ultimo = borrador.escalas[borrador.escalas.length - 1];
+    const base = Math.round(Number(ultimo?.desde || borrador.minimoMayor || 12));
+    setBorrador({ ...borrador, escalas: [...borrador.escalas, { desde: String(base > 0 ? base * 2 : 24), precio: "" }] });
+  };
+
+  return (
+    <div className="space-y-2 rounded-2xl border border-linea p-3">
+      <div>
+        <p className="font-semibold">Más precios por mayor <span className="font-normal text-suave">(opcional)</span></p>
+        <p className="text-xs text-suave">Premia a quien compra más. Ej.: desde 50 unidades a S/ 10, desde 100 a S/ 9.</p>
+      </div>
+      {borrador.escalas.map((e, i) => (
+        <div key={i} className="flex items-end gap-2">
+          <label className="campo flex-1">
+            Desde (unidades)
+            <input inputMode="numeric" value={e.desde} onChange={(ev) => cambiar(i, "desde", ev.target.value.replace(/\D/g, ""))} placeholder="50" />
+          </label>
+          <label className="campo flex-1">
+            Precio c/u (S/)
+            <input inputMode="decimal" value={e.precio} onChange={(ev) => cambiar(i, "precio", ev.target.value.replace(/[^\d.,]/g, ""))} placeholder="10" />
+          </label>
+          <button type="button" className="h-11 w-11 shrink-0 rounded-xl text-xl text-suave hover:bg-crema" aria-label={`Quitar el precio ${i + 2}`} onClick={() => quitar(i)}>×</button>
+        </div>
+      ))}
+      {borrador.escalas.length < MAX_ESCALAS && (
+        <button type="button" className="text-sm font-semibold text-mag" onClick={agregar}>+ Agregar otro precio por mayor</button>
+      )}
+    </div>
   );
 }

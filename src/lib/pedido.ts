@@ -14,6 +14,22 @@ export function unidadesProducto(p: Producto, carrito: Carrito) {
   return p.variantes.reduce((s, v) => s + (carrito[claveCarrito(p.id, v.id)] ?? 0), 0);
 }
 
+// Carrito guardado en el celular: lo ajusta al stock de hoy (quita lo agotado o que ya no existe)
+export function ajustarAlStock(tienda: Tienda, carrito: Carrito): Carrito {
+  const limpio: Carrito = {};
+  for (const [clave, cantidad] of Object.entries(carrito)) {
+    const [id, varianteId] = clave.split("~");
+    const p = tienda.productos.find((x) => x.id === id);
+    if (!p || !(cantidad > 0)) continue;
+    const v = varianteId ? p.variantes?.find((x) => x.id === varianteId) : undefined;
+    if (varianteId ? !v : p.variantes?.length) continue;
+    const stock = v ? v.stock : p.stock;
+    const n = stock == null ? Math.floor(cantidad) : Math.min(Math.floor(cantidad), stock);
+    if (n > 0) limpio[clave] = n;
+  }
+  return limpio;
+}
+
 export type Linea = {
   clave: string;
   producto: Producto;

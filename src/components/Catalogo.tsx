@@ -10,7 +10,7 @@ import ProductoImagen from "./ProductoImagen";
 import { CIUDADES, type Producto, type Tienda } from "@/lib/tiendas";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import {
-  avisoEscala, calcularLineas, claveCarrito, escalasDe, linkWhatsApp, precioUnitario, mensajeWhatsApp, nombreVariante, soles, totales, unidadesProducto, validarCliente,
+  ajustarAlStock, avisoEscala, calcularLineas, claveCarrito, escalasDe, linkWhatsApp, precioUnitario, mensajeWhatsApp, nombreVariante, soles, totales, unidadesProducto, validarCliente,
   type Carrito, type DatosEnvio, type Linea,
 } from "@/lib/pedido";
 
@@ -68,8 +68,9 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
   useEffect(() => {
     try {
       const guardado = localStorage.getItem(claveCarrito);
-      if (guardado) setCarrito(JSON.parse(guardado));
+      if (guardado) setCarrito(ajustarAlStock(tienda, JSON.parse(guardado)));
     } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir el catálogo
   }, [claveCarrito]);
   useEffect(() => {
     try { localStorage.setItem(claveCarrito, JSON.stringify(carrito)); } catch {}

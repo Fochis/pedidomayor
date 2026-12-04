@@ -189,8 +189,9 @@
 - Dos pedidos al mismo tiempo no toman las mismas unidades (cada producto/talla se bloquea mientras se guarda el pedido).
 - **Cancelar** devuelve las unidades; **Reabrir** las vuelve a apartar y, si ya no alcanza, avisa y no reabre.
 - Si el cliente pidió más de lo que quedaba, el detalle del pedido muestra ⚠️ *Pidió X, solo quedaban Y*.
+- **Arreglado:** el carrito guardado en el celular conservaba productos que después se agotaron o se borraron (y los sumaba al total). Ahora se ajusta al stock al abrir el catálogo.
 - Los pedidos *Nuevo* anteriores a esta fase no tenían nada apartado: se descuentan como antes, al marcarlos pagados.
-- `supabase/pruebas.sql`: 9 comprobaciones nuevas con pedidos de prueba (el aviso por correo se apaga durante la prueba y todo se deshace).
+- `supabase/pruebas.sql`: 9 comprobaciones nuevas con pedidos de prueba (el aviso por correo se apaga durante la prueba y todo se deshace); pruebas de la app: 47.
 
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.

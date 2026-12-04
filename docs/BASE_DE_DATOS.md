@@ -20,6 +20,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 16 | `supabase/fase20.sql` | `mi_invitacion()`: el panel muestra la invitación de ayudante pendiente según el correo de la cuenta, desde cualquier equipo |
 | 17 | `supabase/fase21.sql` | `perfiles` con `dni` y `celular` (validados); `mi_equipo()`: el dueño ve nombre, DNI, correo y celular de sus ayudantes |
 | 18 | `supabase/fase22.sql` | `tiendas`: `horario_semana` (7 días, validado con `pm_horario_valido`), `tipo_local` (virtual/fisica), `referencia`, `ubicacion_lat`/`ubicacion_lng` (dentro del Perú) |
+| 27 | `supabase/fase31.sql` | Stock apartado al pedir: `registrar_pedido` descuenta el stock en el momento (con `for update` para que dos pedidos a la vez no tomen las mismas unidades), guarda el pedido con `stock_descontado = true`, anota `pidio` en las líneas que no alcanzaron y no aparta dos veces el mismo código; `pedidos_ajustar_stock` aparta en cualquier estado menos `cancelado` y no deja reabrir si ya no alcanza |
 | 26 | `supabase/fase30.sql` | Verificación en dos pasos (TOTP de Supabase): `pm_uid()` devuelve el usuario solo si su sesión es `aal2` o no tiene factor verificado; 17 funciones y 4 reglas usan `pm_uid()` en vez de `auth.uid()`; `pm_aal_ok()` (¿falta el código?); `pm_es_admin()` exige `aal2`; `pm_estado_admin()` (`no` / `sin_mfa` / `verificar` / `ok`); regla de lectura "fotos: ver las de mi equipo" (sin ella Supabase no borraba las fotos) |
 | 25 | `supabase/fase29.sql` | Prueba de seguridad: `pm_plan_de` solo de uso interno (nadie lo llama desde la app); `pm_mi_plan` (solo responde al equipo) en el control de productos; sin permiso DELETE en `tiendas`; `rls_auto_enable` cerrado a la app; subir fotos con `pm_puede_subir_foto` (solo dueños o ayudantes, en su carpeta, imagen válida, tope por plan); regla `tiendas_slug_libre` con los links reservados |
 | 24 | `supabase/fase28.sql` | Herramientas del administrador: tabla privada `cobros` (lo que cada tienda pagó, anotado a mano) con `admin_cobros`, `admin_agregar_cobro`, `admin_borrar_cobro`; tabla privada `historial_admin` (solo se agrega) con `admin_historial` y disparadores que anotan pausas, cambios de plan y errores borrados; `admin_crecimiento(semanas)`; correo a los administradores cuando una tienda pide Pro (`tiendas_pide_pro`) |
@@ -130,10 +131,11 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 ### `registrar_pedido(p_slug, p_codigo, p_items, p_cliente) → text`
 - `security definer`, ejecutable por visitantes.
 - Busca la tienda, recorre los productos (solo activos y de esa tienda), **calcula precios y totales en el servidor** (ignora cualquier precio enviado por el navegador), limita cantidades y textos, e inserta el pedido con estado `nuevo`.
-- Si el código ya existe para esa tienda, no duplica (`on conflict do nothing`).
+- Si el código ya existe para esa tienda, no duplica ni vuelve a apartar stock (desde la fase 31 responde el mismo código sin hacer nada).
 - **Desde la fase 6** también valida los datos del cliente en el servidor: nombre de 5 a 80 letras con nombre y apellido, celular peruano `9XXXXXXXX`, ciudad de 2 a 40 letras, y pago y agencia que la tienda realmente ofrece. No pide más de lo que hay en stock.
 - **Desde la fase 7:** si el producto tiene tallas/colores, cada línea debe traer `variante_id` (si no, se ignora) y no se pide más que el stock de esa variante. El **precio por mayor se calcula con el total de unidades del producto** sumando todas sus tallas y colores (ej. 6 S + 6 M = 12 → precio por mayor).
 - **Desde la fase 13:** el precio por unidad sale de `pm_precio(menor, mayor, minimo, escalas, unidades)`: precio por menor si no llega al mínimo; si llega, el de la escala más alta alcanzada (o el precio por mayor).
+- **Desde la fase 31:** **aparta el stock al guardar el pedido** (lo resta en el momento y marca `stock_descontado = true`). Bloquea cada producto/talla mientras guarda (`for update`), así dos pedidos simultáneos no toman las mismas unidades. Si el cliente pidió más de lo que quedaba, la línea lleva `cantidad` = lo que había y `pidio` = lo que quería (también con `cantidad` 0). Si no queda nada de ninguna línea: `pedido vacío` y no se guarda.
 - **Límites:** máximo 5 pedidos por celular por tienda en 1 hora, 15 por conexión en 1 hora y 300 por tienda al día. Si se pasa, responde `demasiados pedidos, intenta más tarde`.
 
 ### `pedidos_limite` (privada, solo interna)
@@ -143,8 +145,9 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 
 ### Trigger `pedidos_stock` → `pedidos_ajustar_stock()`
 - Se ejecuta antes de cambiar `estado`.
-- Al pasar a `pagado`, `enviado` o `entregado` (la primera vez): **resta** las cantidades del stock (nunca baja de 0).
-- Al volver a `nuevo` o `cancelado`: **devuelve** las cantidades.
+- **Desde la fase 31:** el stock está apartado mientras el pedido **no esté cancelado** (`nuevo`, `pagado`, `enviado`, `entregado`).
+- Al pasar a `cancelado`: **devuelve** las cantidades.
+- Al salir de `cancelado` (Reabrir) o al avanzar un pedido viejo que aún no tenía nada apartado: **resta** las cantidades. Si se está reabriendo y ya no alcanza, falla con `sin stock para reabrir: <productos>` y el pedido sigue cancelado.
 - Solo afecta productos con stock controlado (`stock is not null`).
 - Si la línea tiene `variante_id`, mueve el stock **de esa variante** (y el trigger `variantes_stock` actualiza el total del producto).
 

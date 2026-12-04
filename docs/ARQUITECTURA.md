@@ -81,9 +81,9 @@ src/
 2. Elige cantidades. `pedido.ts` aplica el precio por mayor si la cantidad ≥ mínimo. El stock limita la cantidad máxima.
 3. Llena sus datos; `validarCliente()` revisa nombre y apellido, DNI (8 dígitos) y celular (9 dígitos, empieza con 9).
 4. Al presionar **Enviar por WhatsApp**:
-   - se llama a la función SQL `registrar_pedido` (sin esperar) con los productos y cantidades; **la base de datos recalcula los precios** (no confía en el navegador) y guarda el pedido con estado `nuevo`;
+   - se llama a la función SQL `registrar_pedido` (sin esperar) con los productos y cantidades; **la base de datos recalcula los precios** (no confía en el navegador) y guarda el pedido con estado `nuevo`, **apartando el stock en ese momento** (fase 31);
    - se abre `wa.me/<número de la tienda>` con el mensaje y el código del pedido.
-5. El dueño ve el pedido en **Pedidos**, confirma el pago por WhatsApp y lo marca **Pagado** → un *trigger* descuenta el stock. Si luego lo cancela, el stock vuelve.
+5. El dueño ve el pedido en **Pedidos**, confirma el pago por WhatsApp y lo marca **Pagado**. Si lo cancela, un *trigger* devuelve el stock apartado; si lo reabre, lo vuelve a apartar.
 
 ## Decisiones importantes
 

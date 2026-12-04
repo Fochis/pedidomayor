@@ -87,6 +87,7 @@ export type ItemPedido = {
   variante?: string; // "M · Negro"
   nombre: string;
   cantidad: number;
+  pidio?: number; // fase 31: lo que el cliente quería, si no alcanzó el stock
   precio: number;
   por_mayor: boolean;
   subtotal: number;

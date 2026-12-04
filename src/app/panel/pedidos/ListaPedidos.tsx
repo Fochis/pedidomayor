@@ -82,11 +82,14 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busqueda
   );
 
   async function cambiar(p: FilaPedido, estado: EstadoPedido) {
-    if (estado === "cancelado" && !confirm(`¿Cancelar el pedido ${p.codigo}? Si ya estaba pagado, el stock vuelve al almacén.`)) return;
+    if (estado === "cancelado" && !confirm(`¿Cancelar el pedido ${p.codigo}? Las unidades que tenía apartadas vuelven al stock.`)) return;
     setOcupado(p.id);
     const { error } = await crearClienteNavegador().from("pedidos").update({ estado }).eq("id", p.id);
     setOcupado(null);
-    if (error) return mostrar("No se pudo cambiar el estado");
+    if (error) {
+      const falta = error.message.match(/sin stock para reabrir: (.+)/)?.[1];
+      return mostrar(falta ? `No se puede reabrir: ya no alcanza el stock de ${falta}` : "No se pudo cambiar el estado");
+    }
     mostrar(`Pedido ${p.codigo}: ${ESTADOS.find((e) => e.valor === estado)!.texto.toLowerCase()}`);
     router.refresh();
     refrescarCatalogo();
@@ -117,7 +120,7 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busqueda
         <p className="text-sm font-semibold text-suave">Ventas</p>
         <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Pedidos</h1>
         <p className="mt-1 max-w-2xl text-sm text-suave">
-          Aquí llegan los pedidos que tus clientes envían desde tu catálogo. Cuando confirmes el pago por WhatsApp, márcalo como <b>pagado</b>: el stock se descuenta solo. Si un pedido no te llegó por WhatsApp, puede que el cliente no lo haya enviado: cancélalo.
+          Aquí llegan los pedidos que tus clientes envían desde tu catálogo. Apenas llega un pedido, sus unidades quedan <b>apartadas</b> del stock para que nadie más las compre. Cuando confirmes el pago por WhatsApp, márcalo como <b>pagado</b>. Si un pedido no te llegó por WhatsApp o el cliente ya no lo quiere, <b>cancélalo</b> y las unidades vuelven al stock.
         </p>
       </div>
 
@@ -202,6 +205,11 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busqueda
                             {it.cantidad} × {it.nombre}
                             {it.variante && <span className="ml-1 rounded-md bg-white px-1.5 py-0.5 text-xs font-semibold">{it.variante}</span>}
                             {it.por_mayor && <span className="ml-1 text-xs font-semibold text-verde">por mayor</span>}
+                            {it.pidio != null && (
+                              <span className="ml-1 block text-xs font-semibold text-mag-oscuro">
+                                ⚠️ Pidió {it.pidio}, {it.cantidad === 0 ? "pero ya no quedaba" : `solo quedaban ${it.cantidad}`}. Avísale al cliente.
+                              </span>
+                            )}
                           </span>
                           <span className="whitespace-nowrap font-semibold">{soles(Number(it.subtotal))}</span>
                         </li>

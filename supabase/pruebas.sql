@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 30.
+-- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 31.
 
 do $$
 declare
@@ -364,6 +364,78 @@ begin
   execute 'set local role authenticated';
   if public.pm_estado_admin() = 'no' then ok := ok + 1; else fallas := fallas || E'\n- un dueño figura como administrador'; end if;
   execute 'reset role';
+
+  -- ===== Stock apartado al pedir (fase 31) =====
+  -- Pedidos de prueba con el aviso por correo apagado (todo se deshace al final)
+  declare pa uuid; pv uuid; va uuid; cli jsonb; s int; sv int; b31 boolean; it jsonb;
+  begin
+    update public.tiendas set avisar_pedidos = false where id = t;
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor, stock)
+      values (t, 'Prueba fase 31', 'Prueba', 10, 8, 3, 5) returning id into pa;
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor)
+      values (t, 'Prueba fase 31 tallas', 'Prueba', 10, 8, 3) returning id into pv;
+    insert into public.variantes (producto_id, talla, stock) values (pv, 'M', 3) returning id into va;
+    select jsonb_build_object('nombre', 'Cliente Prueba', 'ciudad', 'Lima',
+             'agencia', coalesce(agencias[1], 'Otra agencia'), 'pago', coalesce(pagos[1], 'Yape'))
+      into cli from public.tiendas where id = t;
+
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    perform public.registrar_pedido('textil', 'PRUEBA31A', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 4)), cli || '{"celular":"999999301"}');
+    execute 'reset role';
+    select stock into s from public.productos where id = pa;
+    select stock_descontado into b31 from public.pedidos where tienda_id = t and codigo = 'PRUEBA31A';
+    if s = 1 and b31 then ok := ok + 1; else fallas := fallas || E'\n- el pedido no apartó el stock (quedan ' || coalesce(s::text, '?') || ')'; end if;
+
+    execute 'set local role anon';
+    perform public.registrar_pedido('textil', 'prueba31a', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 4)), cli || '{"celular":"999999301"}');
+    perform public.registrar_pedido('textil', 'PRUEBA31B', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 4)), cli || '{"celular":"999999302"}');
+    begin
+      perform public.registrar_pedido('textil', 'PRUEBA31C', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 4)), cli || '{"celular":"999999303"}');
+      e := 'pasó'; exception when others then e := sqlerrm; end;
+    perform public.registrar_pedido('textil', 'PRUEBA31D', jsonb_build_array(jsonb_build_object('producto_id', pv, 'variante_id', va, 'cantidad', 2)), cli || '{"celular":"999999304"}');
+    execute 'reset role';
+    select stock into s from public.productos where id = pa;
+    select items -> 0 into it from public.pedidos where tienda_id = t and codigo = 'PRUEBA31B';
+    if s = 0 and (select count(*) from public.pedidos where tienda_id = t and codigo = 'PRUEBA31A') = 1 then ok := ok + 1;
+    else fallas := fallas || E'\n- el mismo pedido enviado dos veces apartó dos veces'; end if;
+    if (it->>'cantidad')::int = 1 and (it->>'pidio')::int = 4 then ok := ok + 1;
+    else fallas := fallas || E'\n- el segundo cliente recibió más de lo que quedaba: ' || coalesce(it::text, 'sin pedido'); end if;
+    if e like '%pedido vacío%' and not exists (select 1 from public.pedidos where tienda_id = t and codigo = 'PRUEBA31C') then ok := ok + 1;
+    else fallas := fallas || E'\n- sin stock igual se guardó el pedido: ' || e; end if;
+    select stock into sv from public.variantes where id = va;
+    select stock into s from public.productos where id = pv;
+    if sv = 1 and s = 1 then ok := ok + 1; else fallas := fallas || E'\n- la talla no apartó su stock'; end if;
+
+    -- La tienda cancela, marca pagado y reabre
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    execute 'set local role authenticated';
+    update public.pedidos set estado = 'cancelado' where tienda_id = t and codigo = 'PRUEBA31A';
+    update public.pedidos set estado = 'pagado' where tienda_id = t and codigo = 'PRUEBA31B';
+    execute 'reset role';
+    select stock into s from public.productos where id = pa;
+    if s = 4 then ok := ok + 1; else fallas := fallas || E'\n- cancelar/pagar movió mal el stock (quedan ' || coalesce(s::text, '?') || ', debían 4)'; end if;
+    execute 'set local role authenticated';
+    update public.pedidos set estado = 'nuevo' where tienda_id = t and codigo = 'PRUEBA31A';
+    execute 'reset role';
+    select stock into s from public.productos where id = pa;
+    if s = 0 then ok := ok + 1; else fallas := fallas || E'\n- reabrir no volvió a apartar (quedan ' || coalesce(s::text, '?') || ')'; end if;
+    execute 'set local role authenticated';
+    update public.pedidos set estado = 'cancelado' where tienda_id = t and codigo = 'PRUEBA31A';
+    execute 'reset role';
+    update public.productos set stock = 2 where id = pa;
+    execute 'set local role authenticated';
+    begin update public.pedidos set estado = 'nuevo' where tienda_id = t and codigo = 'PRUEBA31A'; e := 'pasó'; exception when others then e := sqlerrm; end;
+    execute 'reset role';
+    select stock into s from public.productos where id = pa;
+    if e like 'sin stock para reabrir%' and s = 2 then ok := ok + 1; else fallas := fallas || E'\n- reabrió sin stock suficiente: ' || e; end if;
+    -- El visitante no puede cambiar el estado ni el stock apartado
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    begin update public.pedidos set stock_descontado = false where tienda_id = t; get diagnostics s = row_count; e := s::text; exception when others then e := '0'; end;
+    execute 'reset role';
+    if e = '0' then ok := ok + 1; else fallas := fallas || E'\n- visitante cambia pedidos'; end if;
+  end;
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====
   perform set_config('request.jwt.claims', '', true);

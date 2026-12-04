@@ -184,6 +184,14 @@
 - **Arreglado:** al borrar un producto o cambiar una foto, el archivo viejo se quedaba guardado (faltaba una regla de lectura en `fotos`). Probado en vivo: ahora se borra.
 - `supabase/pruebas.sql`: 8 comprobaciones nuevas (71 en total en la base actual); pruebas de la app: 46.
 
+## Fase 31 — El stock se aparta apenas llega el pedido
+- Antes el stock bajaba recién al marcar **pagado**: dos clientes podían pedir las mismas últimas unidades. Ahora `registrar_pedido` las **aparta en el momento** (`supabase/fase31.sql`).
+- Dos pedidos al mismo tiempo no toman las mismas unidades (cada producto/talla se bloquea mientras se guarda el pedido).
+- **Cancelar** devuelve las unidades; **Reabrir** las vuelve a apartar y, si ya no alcanza, avisa y no reabre.
+- Si el cliente pidió más de lo que quedaba, el detalle del pedido muestra ⚠️ *Pidió X, solo quedaban Y*.
+- Los pedidos *Nuevo* anteriores a esta fase no tenían nada apartado: se descuentan como antes, al marcarlos pagados.
+- `supabase/pruebas.sql`: 9 comprobaciones nuevas con pedidos de prueba (el aviso por correo se apaga durante la prueba y todo se deshace).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

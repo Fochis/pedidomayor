@@ -501,7 +501,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
                 {combinaciones(borrador).length
                   ? "Con tallas y colores, el stock es la suma de todas las combinaciones."
                   : "Déjalo vacío si no quieres controlar el stock de este producto."}{" "}
-                Cuando marques un pedido como pagado, se descuenta solo.
+                Se aparta solo cuando llega un pedido y vuelve si lo cancelas.
               </p>
             </fieldset>
 

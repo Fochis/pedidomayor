@@ -8,14 +8,13 @@ import { soles } from "@/lib/pedido";
 import { fechaCorta, hace, solesCorto } from "@/lib/formato";
 import Aviso, { useAviso } from "../Aviso";
 import { EtiquetaEstado } from "../etiquetas";
+import { SITIO } from "@/lib/sitio";
 
 const SIGUIENTE: Partial<Record<EstadoPedido, { estado: EstadoPedido; texto: string }>> = {
   nuevo: { estado: "pagado", texto: "Marcar como pagado" },
   pagado: { estado: "enviado", texto: "Marcar como enviado" },
   enviado: { estado: "entregado", texto: "Marcar como entregado" },
 };
-
-const SITIO = "https://pedidomayor.vercel.app";
 
 // Datos de la guía para el mensaje al cliente
 function textoGuia(p: FilaPedido) {
@@ -31,10 +30,10 @@ function mensajeEstado(p: FilaPedido): string | undefined {
     return `tu pedido ya está en ${p.agencia} para que lo recojas con tu DNI.${textoGuia(p)} ¡Gracias por tu compra! 🙌`;
 }
 
-export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaPedido[]; tienda: string; slug: string }) {
+export default function ListaPedidos({ pedidos, tienda, slug, busquedaInicial = "" }: { pedidos: FilaPedido[]; tienda: string; slug: string; busquedaInicial?: string }) {
   const router = useRouter();
   const [filtro, setFiltro] = useState<EstadoPedido | "todos">("todos");
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState(busquedaInicial);
   const [abierto, setAbierto] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [comprobante, setComprobante] = useState<{ codigo: string; url: string } | null>(null);
@@ -72,10 +71,11 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
 
   const cuenta = (e: EstadoPedido) => pedidos.filter((p) => p.estado === e).length;
   const q = busqueda.trim().toLowerCase();
+  const qNum = q.replace(/\D/g, "");
   const lista = pedidos.filter(
     (p) =>
       (filtro === "todos" || p.estado === filtro) &&
-      (!q || p.codigo.toLowerCase().includes(q) || p.cliente_nombre.toLowerCase().includes(q) || p.ciudad.toLowerCase().includes(q) || (p.guia ?? "").toLowerCase().includes(q)),
+      (!q || p.codigo.toLowerCase().includes(q) || p.cliente_nombre.toLowerCase().includes(q) || p.ciudad.toLowerCase().includes(q) || (p.guia ?? "").toLowerCase().includes(q) || (qNum.length >= 6 && p.cliente_celular.includes(qNum))),
   );
 
   async function cambiar(p: FilaPedido, estado: EstadoPedido) {
@@ -122,7 +122,7 @@ export default function ListaPedidos({ pedidos, tienda, slug }: { pedidos: FilaP
           type="search"
           value={busqueda}
           onChange={(e) => setBusqueda(e.target.value)}
-          placeholder="Buscar por código, cliente, ciudad o guía…"
+          placeholder="Buscar por código, cliente, celular, ciudad o guía…"
           aria-label="Buscar pedido"
           className="h-11 w-full rounded-xl border border-linea bg-white px-3"
         />

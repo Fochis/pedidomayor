@@ -61,6 +61,12 @@
 - El mensaje “Escribir al cliente” de pedidos enviados y entregados incluye la guía y la clave.
 - La búsqueda de Pedidos también encuentra por N.° de guía.
 
+## Fase 11 — Lista de clientes
+- Nueva sección **Clientes** en el panel: clientes agrupados por celular a partir de los pedidos (sin tabla nueva), con compras pagadas, gasto, unidades y último pedido.
+- Filtros de frecuentes, por recuperar (60+ días) y sin compra pagada; orden por reciente, gasto o compras.
+- Mensaje de WhatsApp editable con `{nombre}`, botón para copiar números y enlace a sus pedidos.
+- Pedidos ahora también se buscan por celular (y aceptan `?q=` en la dirección).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

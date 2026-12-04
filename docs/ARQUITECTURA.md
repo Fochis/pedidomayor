@@ -20,6 +20,7 @@ Navegador ──► Next.js (Vercel) ──► Supabase
 | `/nueva-clave` | Con sesión | Poner contraseña nueva después del correo de recuperación |
 | `/auth/confirmar` | API | Recibe el enlace del correo de Supabase y crea la sesión (solo redirige a rutas internas) |
 | `/salir` | API (POST) | Cierra sesión |
+| `/panel/clientes` | Privada | Lista de clientes armada desde los pedidos (agrupados por celular), con mensaje de WhatsApp |
 | `/[slug]/pago/[codigo]` | Pública (no indexada) | El cliente sube la captura de su pago; la ve solo el dueño en Pedidos |
 | `/terminos`, `/privacidad` | Públicas | Términos de uso y política de privacidad (Ley 29733) |
 | `/api/salud` | API (GET) | Consulta mínima a la base de datos; la llama el cron diario de Vercel para que Supabase no se pause |

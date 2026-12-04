@@ -26,6 +26,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 - **Aviso por correo** con el detalle de cada pedido nuevo (se puede apagar en Perfil).
 - **Número de envío:** guía y clave de recojo de la agencia, incluidas en el mensaje al cliente.
 - **Comprobante de pago:** el cliente sube la captura de su Yape/Plin y el dueño la ve en Pedidos (carpeta privada).
+- **Clientes:** lista armada desde los pedidos, con frecuentes, clientes por recuperar, mensaje de WhatsApp con su nombre y copiar números.
 - **Pedidos:** filtro por estado, búsqueda, detalle, cambio de estado (Nuevo → Pagado → Enviado → Entregado / Cancelado) y botón para escribir al cliente por WhatsApp.
 - **Productos y stock:** alta/edición con foto, precios, stock, tallas y colores, y aviso de stock mínimo; ajuste rápido ±; filtros por stock bajo, agotados u ocultos; valor del inventario.
 - **Diseño:** 12 plantillas de colores por rubro (ropa, calzado, abarrotes, ferretería, belleza, juguetes, tecnología…), colores a mano con revisión de legibilidad y vista previa en vivo.

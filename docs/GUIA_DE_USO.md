@@ -60,6 +60,13 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 
 > Para evitar pedidos falsos, un mismo celular puede enviar como máximo 5 pedidos por hora a tu tienda.
 
+## 6b. Tus clientes (Clientes)
+- Aquí ves a todas las personas que te hicieron pedidos, agrupadas por su celular: cuántas compras pagadas tienen, cuánto gastaron y cuándo fue su último pedido.
+- Filtros: **Frecuentes** (3 compras o más), **Sin comprar hace 60+ días** (para recuperarlos) y **Aún sin compra pagada**.
+- En **✉️ Mensaje para tus clientes** escribe tu mensaje (usa `{nombre}` para poner el nombre de cada uno). El botón **WhatsApp** de cada cliente lo abre listo para enviar.
+- **Copiar números** copia los celulares de la lista que estás viendo, por ejemplo para armar una lista de difusión en WhatsApp.
+- **Ver sus pedidos** te lleva a Pedidos filtrado por ese cliente.
+
 ## 7. Ver cómo va tu negocio (Resumen)
 - **Ventas confirmadas** de los últimos 30 días y cuánto subieron o bajaron frente a los 30 días anteriores.
 - **Pedidos por atender** y cuánto tienes por cobrar.

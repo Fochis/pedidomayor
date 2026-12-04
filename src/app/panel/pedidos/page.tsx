@@ -4,8 +4,9 @@ import ListaPedidos from "./ListaPedidos";
 
 export const metadata = { title: "Pedidos · PedidoMayor" };
 
-export default async function PaginaPedidos() {
+export default async function PaginaPedidos({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const q = ((await searchParams).q ?? "").slice(0, 40);
   const { supabase, tienda } = await exigirTienda();
   const { data } = await supabase.from("pedidos").select("*").eq("tienda_id", tienda.id).order("creado", { ascending: false }).limit(300).returns<FilaPedido[]>();
-  return <ListaPedidos pedidos={data ?? []} tienda={tienda.nombre} slug={tienda.slug} />;
+  return <ListaPedidos pedidos={data ?? []} tienda={tienda.nombre} slug={tienda.slug} busquedaInicial={q} />;
 }

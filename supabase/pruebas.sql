@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 31.
+-- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 32.
 
 do $$
 declare
@@ -435,6 +435,62 @@ begin
     begin update public.pedidos set stock_descontado = false where tienda_id = t; get diagnostics s = row_count; e := s::text; exception when others then e := '0'; end;
     execute 'reset role';
     if e = '0' then ok := ok + 1; else fallas := fallas || E'\n- visitante cambia pedidos'; end if;
+  end;
+
+  -- ===== Pedidos sin pagar se cancelan solos (fase 32) =====
+  declare pa uuid; cli jsonb; s int;
+  begin
+    update public.tiendas set avisar_pedidos = false, cancelar_sin_pago_dias = 7 where id = t;
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor, stock)
+      values (t, 'Prueba fase 32', 'Prueba', 10, 8, 3, 10) returning id into pa;
+    select jsonb_build_object('nombre', 'Cliente Prueba', 'ciudad', 'Lima',
+             'agencia', coalesce(agencias[1], 'Otra agencia'), 'pago', coalesce(pagos[1], 'Yape'))
+      into cli from public.tiendas where id = t;
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    perform public.registrar_pedido('textil', 'PRUEBA32E', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 4)), cli || '{"celular":"999999321"}');
+    perform public.registrar_pedido('textil', 'PRUEBA32G', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 2)), cli || '{"celular":"999999322"}');
+    execute 'reset role';
+    update public.pedidos set creado = now() - interval '4 days' where tienda_id = t and codigo in ('PRUEBA32E', 'PRUEBA32G');
+    update public.pedidos set comprobante = 'prueba/comprobante.jpg', comprobante_subido = now() where tienda_id = t and codigo = 'PRUEBA32G';
+
+    perform public.pm_cancelar_sin_pago();   -- 4 días y la tienda espera 7: no se cancela
+    if (select estado from public.pedidos where tienda_id = t and codigo = 'PRUEBA32E') = 'nuevo' then ok := ok + 1;
+    else fallas := fallas || E'\n- se canceló antes de los días elegidos'; end if;
+    update public.tiendas set cancelar_sin_pago_dias = 3 where id = t;
+    perform public.pm_cancelar_sin_pago();
+    select stock into s from public.productos where id = pa;
+    if (select estado = 'cancelado' and cancelado_solo from public.pedidos where tienda_id = t and codigo = 'PRUEBA32E') and s = 8 then ok := ok + 1;
+    else fallas := fallas || E'\n- el pedido sin pagar no se canceló solo o no devolvió el stock (quedan ' || coalesce(s::text, '?') || ', debían 8)'; end if;
+    if (select estado from public.pedidos where tienda_id = t and codigo = 'PRUEBA32G') = 'nuevo' then ok := ok + 1;
+    else fallas := fallas || E'\n- se canceló solo un pedido con comprobante'; end if;
+
+    -- La tienda reabre: se quita la marca. Elige "nunca": no se cancela
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    execute 'set local role authenticated';
+    update public.pedidos set estado = 'nuevo' where tienda_id = t and codigo = 'PRUEBA32E';
+    update public.tiendas set cancelar_sin_pago_dias = null where id = t;
+    begin update public.tiendas set cancelar_sin_pago_dias = 0 where id = t; e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    execute 'reset role';
+    if (select estado = 'nuevo' and not cancelado_solo from public.pedidos where tienda_id = t and codigo = 'PRUEBA32E') then ok := ok + 1;
+    else fallas := fallas || E'\n- reabrir no quitó la marca de cancelado solo'; end if;
+    if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- se aceptaron 0 días'; end if;
+    perform public.pm_cancelar_sin_pago();
+    if (select estado from public.pedidos where tienda_id = t and codigo = 'PRUEBA32E') = 'nuevo' then ok := ok + 1;
+    else fallas := fallas || E'\n- con "nunca" igual se canceló'; end if;
+
+    -- Nadie puede llamar la tarea desde la app ni poner la marca a mano
+    execute 'set local role authenticated';
+    begin perform public.pm_cancelar_sin_pago(); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    begin update public.pedidos set cancelado_solo = true where tienda_id = t; e := e || 'pasó'; exception when others then e := e || 'bloqueado'; end;
+    execute 'reset role';
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    begin perform public.pm_cancelar_sin_pago(); e := e || 'pasó'; exception when others then e := e || 'bloqueado'; end;
+    execute 'reset role';
+    if e = 'bloqueadobloqueadobloqueado' then ok := ok + 1; else fallas := fallas || E'\n- la tarea o la marca se pueden usar desde la app: ' || e; end if;
+    if exists (select 1 from cron.job where jobname = 'pedidomayor-cancelar-sin-pago' and active) then ok := ok + 1;
+    else fallas := fallas || E'\n- la tarea de cada hora no está programada'; end if;
   end;
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====

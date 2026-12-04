@@ -59,6 +59,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
   const [guardandoNombre, setGuardandoNombre] = useState(false);
   const [avisar, setAvisar] = useState(tienda.avisar_pedidos !== false);
   const [guardandoAviso, setGuardandoAviso] = useState(false);
+  const [diasCancelar, setDiasCancelar] = useState<number | null>(tienda.cancelar_sin_pago_dias === undefined ? 3 : tienda.cancelar_sin_pago_dias);
 
   useEffect(() => {
     if (!logo) return setVistaLogo(null);
@@ -175,6 +176,20 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
     mostrar(valor ? "Te avisaremos por correo ✅" : "Avisos por correo apagados");
     router.refresh();
     refrescarCatalogo();
+  }
+
+  async function cambiarDiasCancelar(valor: number | null) {
+    const antes = diasCancelar;
+    setDiasCancelar(valor);
+    setGuardandoAviso(true);
+    const { error } = await supabase.from("tiendas").update({ cancelar_sin_pago_dias: valor }).eq("id", tienda.id);
+    setGuardandoAviso(false);
+    if (error) {
+      setDiasCancelar(antes);
+      return mostrar("No se pudo guardar");
+    }
+    mostrar(valor ? `Los pedidos sin pagar se cancelarán solos a los ${valor} ${valor === 1 ? "día" : "días"}` : "Los pedidos sin pagar ya no se cancelan solos");
+    router.refresh();
   }
 
   async function guardarNombre(e: React.FormEvent) {
@@ -332,6 +347,26 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre, 
               <span>
                 <span className="block font-semibold">Avisarme por correo cuando llegue un pedido</span>
                 <span className="block text-xs text-suave">Te enviamos el detalle del pedido a tu correo para entrar. Revisa también la carpeta de spam la primera vez.</span>
+              </span>
+            </label>
+            <label className="campo rounded-xl border border-linea p-3">
+              <span className="font-semibold">Cancelar solos los pedidos sin pagar</span>
+              <select
+                value={diasCancelar ?? "nunca"}
+                disabled={guardandoAviso}
+                onChange={(e) => cambiarDiasCancelar(e.target.value === "nunca" ? null : Number(e.target.value))}
+              >
+                {[1, 2, 3, 5, 7, 15].map((d) => (
+                  <option key={d} value={d}>
+                    Después de {d} {d === 1 ? "día" : "días"}{d === 3 ? " (recomendado)" : ""}
+                  </option>
+                ))}
+                {diasCancelar != null && ![1, 2, 3, 5, 7, 15].includes(diasCancelar) && <option value={diasCancelar}>Después de {diasCancelar} días</option>}
+                <option value="nunca">Nunca</option>
+              </select>
+              <span className="block text-xs font-normal text-suave">
+                Cada pedido aparta su stock. Si el cliente no paga en ese tiempo, el pedido se cancela y las unidades vuelven al catálogo.
+                Los pedidos con comprobante de pago subido no se cancelan solos.
               </span>
             </label>
             <details className="rounded-xl border border-linea p-3">

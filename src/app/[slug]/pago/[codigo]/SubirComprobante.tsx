@@ -86,7 +86,9 @@ export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: P
         <section className="tarjeta space-y-2 text-center">
           <p className="text-4xl" aria-hidden="true">{pedido.tiene_comprobante ? "✅" : "ℹ️"}</p>
           <p className="font-semibold">
-            {pedido.estado !== "nuevo"
+            {pedido.estado === "cancelado"
+              ? "Este pedido fue cancelado. Si ya pagaste, escríbele a la tienda por WhatsApp para que lo reabra."
+              : pedido.estado !== "nuevo"
               ? "Este pedido ya fue atendido por la tienda."
               : pedido.tiene_comprobante
                 ? "Ya recibimos tu comprobante."

@@ -19,6 +19,13 @@ const SIGUIENTE: Partial<Record<EstadoPedido, { estado: EstadoPedido; texto: str
 };
 
 // Datos de la guía para el mensaje al cliente
+// Fecha y hora (en Perú) en que la base cancela un pedido sin pagar (la tarea corre cada hora, al minuto 15)
+function fechaCancelacion(creado: string, dias: number) {
+  return new Date(new Date(creado).getTime() + dias * 86_400_000).toLocaleString("es-PE", {
+    weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Lima",
+  });
+}
+
 function textoGuia(p: FilaPedido) {
   if (!p.guia) return "";
   return ` N.° de guía/orden de ${p.agencia}: ${p.guia}.` + (p.guia_clave ? ` Clave de recojo: ${p.guia_clave}.` : "");
@@ -32,7 +39,7 @@ function mensajeEstado(p: FilaPedido): string | undefined {
     return `tu pedido ya está en ${p.agencia} para que lo recojas con tu DNI.${textoGuia(p)} ¡Gracias por tu compra! 🙌`;
 }
 
-export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busquedaInicial = "" }: { pedidos: FilaPedido[]; tienda: string; slug: string; tiendaId: string; busquedaInicial?: string }) {
+export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, diasCancelar = null, busquedaInicial = "" }: { pedidos: FilaPedido[]; tienda: string; slug: string; tiendaId: string; diasCancelar?: number | null; busquedaInicial?: string }) {
   const router = useRouter();
   const [filtro, setFiltro] = useState<EstadoPedido | "todos">("todos");
   const [busqueda, setBusqueda] = useState(busquedaInicial);
@@ -191,6 +198,16 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busqueda
                 {p.estado === "nuevo" && Date.now() - new Date(p.creado).getTime() > 2 * 86_400_000 && (
                   <p className="mt-2 rounded-lg bg-corn-claro px-3 py-2 text-xs text-cafe" suppressHydrationWarning>
                     ⏳ Lleva más de 2 días sin confirmarse. Si no te llegó su WhatsApp, puede que el cliente no lo haya enviado: escríbele o cancélalo.
+                  </p>
+                )}
+                {p.estado === "nuevo" && !p.comprobante && diasCancelar != null && (
+                  <p className="mt-2 text-xs text-suave" suppressHydrationWarning>
+                    🕒 Si no lo marcas pagado, se cancelará solo a partir del {fechaCancelacion(p.creado, diasCancelar)} y su stock vuelve al catálogo.
+                  </p>
+                )}
+                {p.estado === "cancelado" && p.cancelado_solo && (
+                  <p className="mt-2 rounded-lg bg-crema px-3 py-2 text-xs text-suave">
+                    🕒 Se canceló solo porque no se confirmó el pago a tiempo. Sus unidades volvieron al stock. Si el cliente pagó, toca <b>Reabrir</b>.
                   </p>
                 )}
                 <button className="mt-2 text-sm font-semibold text-mag" onClick={() => setAbierto(ver ? null : p.id)} aria-expanded={ver}>

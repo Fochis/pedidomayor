@@ -193,6 +193,12 @@
 - Los pedidos *Nuevo* anteriores a esta fase no tenían nada apartado: se descuentan como antes, al marcarlos pagados.
 - `supabase/pruebas.sql`: 9 comprobaciones nuevas con pedidos de prueba (el aviso por correo se apaga durante la prueba y todo se deshace); pruebas de la app: 47.
 
+## Fase 32 — Los pedidos sin pagar se cancelan solos
+- Cada hora, la base cancela los pedidos **Nuevo sin comprobante** que pasaron los días elegidos por la tienda (**3 por defecto**; 1 a 30 o **Nunca** en Perfil) y devuelve su stock. Así nadie puede bloquear stock con pedidos falsos o abandonados (`supabase/fase32.sql`, con `pg_cron` incluido en el plan gratis).
+- El panel muestra 🕒 desde cuándo se cancelará cada pedido y, en los cancelados así, el motivo. **Reabrir** quita la marca.
+- La página para subir el comprobante explica cuando el pedido fue cancelado.
+- `supabase/pruebas.sql`: 8 comprobaciones nuevas.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

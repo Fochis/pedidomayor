@@ -26,6 +26,7 @@ export type FilaTienda = {
   color_fondo: string | null;
   estilo_cabecera: "solido" | "degradado";
   avisar_pedidos?: boolean;
+  cancelar_sin_pago_dias?: number | null; // fase 32: null = nunca
   pausada?: boolean; // la pausó el administrador (fase 14)
   pausada_motivo?: string | null;
   plan?: "gratis" | "pro"; // fase 15
@@ -110,6 +111,7 @@ export type FilaPedido = {
   creado: string;
   comprobante?: string | null;
   comprobante_subido?: string | null;
+  cancelado_solo?: boolean; // fase 32: lo canceló la base por no pagarse a tiempo
   guia?: string | null;
   guia_clave?: string | null;
 };

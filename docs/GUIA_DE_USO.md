@@ -59,6 +59,7 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 6. **Escribir al cliente** abre WhatsApp con un mensaje listo según el estado (pago recibido, enviado, listo para recoger).
 7. Si el pedido no va, toca **Cancelar**: sus unidades vuelven al stock. Puedes **Reabrir** un pedido cancelado si todavía hay stock suficiente.
 8. Cada pedido nuevo también te llega **por correo** (al correo con el que entras). Si no lo quieres, apágalo en **Perfil → Tu cuenta → Avisarme por correo**. La primera vez revisa la carpeta de spam y márcalo como “No es spam”.
+   **Pedidos sin pagar:** si un pedido Nuevo no se marca pagado en **3 días**, se cancela solo y sus unidades vuelven al catálogo (el pedido muestra 🕒 la fecha). No pasa con los pedidos que ya tienen comprobante. Puedes cambiar los días o elegir **Nunca** en **Perfil → Tu cuenta → Cancelar solos los pedidos sin pagar**. Si el cliente pagó después, toca **Reabrir**.
 9. Si un pedido lleva **más de 2 días como Nuevo**, verás el aviso ⏳: escríbele al cliente para confirmar; si no responde, cancélalo para liberar las unidades apartadas.
 
 > Para evitar pedidos falsos, un mismo celular puede enviar como máximo 5 pedidos por hora a tu tienda.

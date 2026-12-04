@@ -48,6 +48,9 @@ El plan Free de Supabase pausa el proyecto si pasa ~7 días sin uso. Para evitar
 - `/api/salud` hace una consulta mínima a la base de datos y responde `{"ok": true}`.
 - Ver que funciona: Vercel → proyecto → **Settings → Cron Jobs**.
 
+### Tarea de la base (pg_cron)
+Desde la fase 32, la base de datos tiene su propio reloj (extensión `pg_cron`, incluida gratis): la tarea `pedidomayor-cancelar-sin-pago` corre cada hora y cancela los pedidos sin pagar según los días de cada tienda. Se ve en Supabase → **Integrations → Cron**. Si el proyecto se pausara, la tarea se detiene y sigue sola al reactivarlo.
+
 ## 6. Copias de seguridad semanales (gratis)
 El plan Free de Supabase no guarda copias descargables. El archivo `.github/workflows/respaldo.yml` hace una copia de la base de datos **cada lunes** con GitHub Actions y la guarda 30 días como *artifact* del repositorio (privado).
 

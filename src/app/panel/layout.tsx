@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import Logo from "@/components/Logo";
 import { obtenerMiTienda } from "@/lib/miTienda";
 import CrearTienda from "./CrearTienda";
@@ -10,6 +11,9 @@ export const metadata: Metadata = { title: "Mi panel · PedidoMayor" };
 
 export default async function LayoutPanel({ children }: { children: React.ReactNode }) {
   const { supabase, user, tienda, rol } = await obtenerMiTienda();
+  // El administrador es una cuenta aparte, sin tienda (fase 27): va directo a Administración
+  const { data: esAdmin } = await supabase.rpc("pm_es_admin");
+  if (esAdmin === true) redirect("/admin");
 
   if (!tienda) {
     // ¿Tiene una invitación de ayudante para su correo? (vale desde cualquier equipo)
@@ -32,7 +36,6 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
 
   const { count } = await supabase.from("pedidos").select("id", { count: "exact", head: true }).eq("tienda_id", tienda.id).eq("estado", "nuevo");
   const nuevos = count ?? 0;
-  const { data: esAdmin } = await supabase.rpc("pm_es_admin");
   // Ayudante sin sus datos completos: se lo recordamos en todas las páginas
   let faltanDatos = false;
   if (rol === "ayudante") {
@@ -40,7 +43,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
     faltanDatos = !p?.nombre || !p?.dni || !p?.celular;
   }
   return (
-    <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos} esAdmin={esAdmin === true} rol={rol}>
+    <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos} rol={rol}>
       <CierreInactividad />
       {faltanDatos && (
         <div className="contenedor pt-4">

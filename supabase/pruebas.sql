@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 26.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 27.
 
 do $$
 declare
@@ -155,6 +155,29 @@ begin
     select count(*) into n from public.pedidos where tienda_id = t;
     if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- ayudante quitado sigue viendo pedidos'; end if;
     execute 'reset role';
+  end if;
+
+  -- ===== Administrador aparte (fase 27) =====
+  if not exists (select 1 from public.admins a where exists (select 1 from public.tiendas where dueno = a.usuario)
+     or exists (select 1 from public.miembros where usuario = a.usuario)) then ok := ok + 1;
+  else fallas := fallas || E'\n- hay un administrador con tienda o equipo'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  if not public.pm_es_admin() then ok := ok + 1; else fallas := fallas || E'\n- el dueño de la tienda de ejemplo es administrador'; end if;
+  execute 'reset role';
+  begin insert into public.admins (usuario) values (o); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- una cuenta con tienda se volvió administrador'; end if;
+  if h is null then ok := ok + 2;
+  else
+    insert into public.admins (usuario) values (h) on conflict do nothing;
+    perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    begin insert into public.tiendas (nombre, slug, whatsapp) values ('x', 'prueba-admin-zz', '51987654321'); e := 'pasó'; exception when others then e := sqlerrm; end;
+    if e like '%administrador%' then ok := ok + 1; else fallas := fallas || E'\n- el administrador crea una tienda: ' || e; end if;
+    execute 'reset role';
+    begin insert into public.miembros (tienda_id, usuario) values (t, h); e := 'pasó'; exception when others then e := sqlerrm; end;
+    if e like '%administrador%' then ok := ok + 1; else fallas := fallas || E'\n- el administrador entra al equipo de una tienda: ' || e; end if;
+    delete from public.admins where usuario = h;
   end if;
 
   -- ===== Sucursales (fase 23) =====

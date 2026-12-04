@@ -158,6 +158,12 @@
 - Limpieza del asesor de Supabase: `search_path` fijo y permisos sobrantes quitados.
 - `supabase/pruebas.sql`: 64 comprobaciones.
 
+## Fase 27 — Administrador en una cuenta aparte
+- La cuenta dueña de la tienda de ejemplo `textil` dejó de ser administrador: ahora es solo una tienda.
+- La base impide mezclar roles: un administrador no puede tener tienda ni ser ayudante, y viceversa.
+- El panel de tienda ya no muestra el enlace a Administración; el administrador entra directo a `/admin`.
+- Pendiente: crear la cuenta nueva de administrador y agregarla (ver BASE_DE_DATOS → `admins`).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

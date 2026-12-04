@@ -67,6 +67,7 @@ Definidas en `next.config.ts`:
 
 ## Administración (fase 14)
 - La página `/admin` solo existe para los usuarios de la tabla privada `admins`; para el resto responde 404.
+- El administrador es una **cuenta aparte** (fase 27): no puede tener tienda ni ser ayudante, y una cuenta con tienda o equipo no puede ser administrador (lo impide la base). Si entra a `/panel`, va directo a `/admin`. Así una tienda (de ejemplo o real) nunca tiene permisos de administración.
 - El administrador ve números por tienda y el correo del dueño, nunca los datos de los clientes de cada tienda.
 - Solo el administrador puede pausar o reactivar una tienda (la base de datos lo impide aunque el dueño lo intente directo).
 

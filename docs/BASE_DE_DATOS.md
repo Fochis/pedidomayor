@@ -20,6 +20,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 16 | `supabase/fase20.sql` | `mi_invitacion()`: el panel muestra la invitación de ayudante pendiente según el correo de la cuenta, desde cualquier equipo |
 | 17 | `supabase/fase21.sql` | `perfiles` con `dni` y `celular` (validados); `mi_equipo()`: el dueño ve nombre, DNI, correo y celular de sus ayudantes |
 | 18 | `supabase/fase22.sql` | `tiendas`: `horario_semana` (7 días, validado con `pm_horario_valido`), `tipo_local` (virtual/fisica), `referencia`, `ubicacion_lat`/`ubicacion_lng` (dentro del Perú) |
+| 23 | `supabase/fase27.sql` | El administrador es una cuenta aparte: se quita el rol a cuentas con tienda o equipo; `admins_cuenta_aparte` impide hacer administrador a una cuenta con tienda o que es ayudante; `pm_no_admin` impide que un administrador cree tienda o entre a un equipo |
 | 22 | `supabase/fase26.sql` | Auditoría: en `tiendas` cualquiera lee solo las columnas públicas (no `dueno`, `plan*`, `pausada_motivo`, `pausada_en`, `avisar_pedidos`); el dueño y su equipo leen su tienda con `mi_tienda()`; `pm_soy_dueno()` en las reglas de miembros, invitaciones y comprobantes; `pedido_para_pago` se pausa tras 100 códigos equivocados por hora; `registrar_comprobante` 20 por hora por IP; `search_path` fijo en 5 funciones; sin permisos TRUNCATE/TRIGGER/REFERENCES para la app. **Ojo:** una columna nueva en `tiendas` no se puede leer hasta darle permiso |
 | 21 | `supabase/fase25.sql` | Seguridad: `pm_ip()` (IP real de Cloudflare), tabla privada `limites`, `pm_exigir_limite`, `limite_api`, disparadores de límite en productos/variantes/tiendas/perfiles/pedidos, límites dentro de 9 funciones, 11 reglas CHECK nuevas y bucket `fotos` solo imágenes de hasta 2 MB |
 | 20 | `supabase/fase24.sql` | `registrar_pedido`: hasta 60 pedidos por hora desde la misma conexión (antes 15); siguen 5 por hora por celular y 300 al día por tienda |
@@ -156,7 +157,7 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 - Trigger `pedidos_aviso_comprobante`: envía un correo al dueño cuando llega un comprobante (misma clave de Brevo de la fase 8, respeta `avisar_pedidos`).
 
 ### Administración (fase 14)
-- `admins` (privada): usuarios administradores. Sin permisos para `anon` ni `authenticated`; se agrega a mano en el SQL Editor:
+- `admins` (privada): usuarios administradores. Sin permisos para `anon` ni `authenticated`. **Debe ser una cuenta aparte, sin tienda ni equipo** (fase 27: la base lo exige). Crear la cuenta en /entrar, confirmar el correo, NO crear tienda, y agregarla a mano en el SQL Editor:
   `insert into public.admins (usuario) select id from auth.users where email = 'CORREO' on conflict do nothing;`
 - `pm_es_admin()`: ¿el usuario con sesión es administrador? (solo `authenticated`).
 - `admin_tiendas()` y `admin_totales()`: números por tienda y generales (correo del dueño, productos, pedidos, ventas). **No devuelven datos de los clientes de las tiendas.** Fallan con `sin permiso` si no eres administrador.

@@ -67,6 +67,10 @@
 - Mensaje de WhatsApp editable con `{nombre}`, botón para copiar números y enlace a sus pedidos.
 - Pedidos ahora también se buscan por celular (y aceptan `?q=` en la dirección).
 
+## Fase 12 — Exportar a Excel
+- Pedidos en `.xlsx` por rango de fechas (Resumen, Pedidos y Detalle de productos), clientes e inventario (con tallas y colores).
+- Archivos armados en el navegador con `write-excel-file` (se carga solo al descargar); fechas en hora de Lima, montos con formato S/, celulares y guías como texto.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
@@ -74,6 +78,6 @@
 - [x] Correo de contacto en `src/lib/legal.ts`.
 - [ ] Revisión legal de los textos de términos y privacidad.
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.
-- [ ] Exportar pedidos a Excel.
+- [x] Exportar pedidos a Excel (fase 12).
 - [x] Notificación al dueño cuando llega un pedido nuevo (fase 8).
 - [ ] Verificación en dos pasos (MFA) para los dueños.

@@ -26,6 +26,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 - **Aviso por correo** con el detalle de cada pedido nuevo (se puede apagar en Perfil).
 - **Número de envío:** guía y clave de recojo de la agencia, incluidas en el mensaje al cliente.
 - **Comprobante de pago:** el cliente sube la captura de su Yape/Plin y el dueño la ve en Pedidos (carpeta privada).
+- **Exportar a Excel:** pedidos por rango de fechas (resumen, pedidos y detalle), clientes e inventario.
 - **Clientes:** lista armada desde los pedidos, con frecuentes, clientes por recuperar, mensaje de WhatsApp con su nombre y copiar números.
 - **Pedidos:** filtro por estado, búsqueda, detalle, cambio de estado (Nuevo → Pagado → Enviado → Entregado / Cancelado) y botón para escribir al cliente por WhatsApp.
 - **Productos y stock:** alta/edición con foto, precios, stock, tallas y colores, y aviso de stock mínimo; ajuste rápido ±; filtros por stock bajo, agotados u ocultos; valor del inventario.
@@ -42,6 +43,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 | Estilos | [Tailwind CSS v4](https://tailwindcss.com) |
 | Base de datos, login y fotos | [Supabase](https://supabase.com) (PostgreSQL + Row Level Security, Auth, Storage) |
 | Hosting | [Vercel](https://vercel.com) |
+| Excel | [write-excel-file](https://www.npmjs.com/package/write-excel-file) (archivos `.xlsx` en el navegador) |
 
 Todo funciona en los **planes gratuitos** de Supabase y Vercel.
 

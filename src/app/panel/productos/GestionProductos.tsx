@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import ExportarInventario from "./ExportarInventario";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { aProducto, type FilaProducto, type FilaTienda } from "@/lib/db";
@@ -248,7 +249,10 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
           <p className="text-sm font-semibold text-suave">Almacén</p>
           <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Productos y stock</h1>
         </div>
-        <button className="btn-principal" onClick={() => abrirFormulario()}>+ Agregar producto</button>
+        <div className="flex flex-wrap gap-2">
+          <ExportarInventario productos={productos} tienda={tienda.nombre} />
+          <button className="btn-principal" onClick={() => abrirFormulario()}>+ Agregar producto</button>
+        </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">

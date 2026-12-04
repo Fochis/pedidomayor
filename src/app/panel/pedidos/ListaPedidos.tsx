@@ -9,6 +9,7 @@ import { fechaCorta, hace, solesCorto } from "@/lib/formato";
 import Aviso, { useAviso } from "../Aviso";
 import { EtiquetaEstado } from "../etiquetas";
 import { SITIO } from "@/lib/sitio";
+import ExportarPedidos from "./ExportarPedidos";
 
 const SIGUIENTE: Partial<Record<EstadoPedido, { estado: EstadoPedido; texto: string }>> = {
   nuevo: { estado: "pagado", texto: "Marcar como pagado" },
@@ -30,7 +31,7 @@ function mensajeEstado(p: FilaPedido): string | undefined {
     return `tu pedido ya está en ${p.agencia} para que lo recojas con tu DNI.${textoGuia(p)} ¡Gracias por tu compra! 🙌`;
 }
 
-export default function ListaPedidos({ pedidos, tienda, slug, busquedaInicial = "" }: { pedidos: FilaPedido[]; tienda: string; slug: string; busquedaInicial?: string }) {
+export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, busquedaInicial = "" }: { pedidos: FilaPedido[]; tienda: string; slug: string; tiendaId: string; busquedaInicial?: string }) {
   const router = useRouter();
   const [filtro, setFiltro] = useState<EstadoPedido | "todos">("todos");
   const [busqueda, setBusqueda] = useState(busquedaInicial);
@@ -116,6 +117,12 @@ export default function ListaPedidos({ pedidos, tienda, slug, busquedaInicial = 
           Aquí llegan los pedidos que tus clientes envían desde tu catálogo. Cuando confirmes el pago por WhatsApp, márcalo como <b>pagado</b>: el stock se descuenta solo. Si un pedido no te llegó por WhatsApp, puede que el cliente no lo haya enviado: cancélalo.
         </p>
       </div>
+
+      {pedidos.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          <ExportarPedidos tiendaId={tiendaId} tienda={tienda} />
+        </div>
+      )}
 
       <div className="tarjeta space-y-3">
         <input

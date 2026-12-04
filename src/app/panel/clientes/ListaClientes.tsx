@@ -6,6 +6,8 @@ import { DIAS_INACTIVO, esFrecuente, esInactivo, type Cliente } from "@/lib/clie
 import { hace, numero, solesCorto } from "@/lib/formato";
 import { SITIO } from "@/lib/sitio";
 import Aviso, { useAviso } from "../Aviso";
+import { descargarExcel, fechaLima, nombreArchivo } from "@/lib/excel";
+import { diaClave } from "@/lib/formato";
 
 type Filtro = "todos" | "frecuentes" | "inactivos" | "sinCompra";
 type Orden = "reciente" | "gastado" | "compras";
@@ -56,6 +58,31 @@ export default function ListaClientes({ clientes, tienda, slug }: { clientes: Cl
 
   const linkWhatsApp = (c: Cliente) =>
     `https://wa.me/51${c.celular}?text=${encodeURIComponent(mensaje.replaceAll("{nombre}", primerNombre(c.nombre)))}`;
+
+  async function descargar() {
+    try {
+      await descargarExcel(nombreArchivo("clientes", tienda, diaClave(new Date())), [
+        {
+          nombre: "Clientes",
+          filas: lista,
+          columnas: [
+            { titulo: "Cliente", ancho: 30, valor: (c: Cliente) => c.nombre },
+            { titulo: "Celular", ancho: 13, tipo: "texto", valor: (c: Cliente) => c.celular },
+            { titulo: "Ciudad", ancho: 14, valor: (c: Cliente) => c.ciudad },
+            { titulo: "Compras pagadas", ancho: 10, tipo: "numero", valor: (c: Cliente) => c.compras },
+            { titulo: "Total gastado", ancho: 14, tipo: "soles", valor: (c: Cliente) => c.gastado },
+            { titulo: "Unidades", ancho: 10, tipo: "numero", valor: (c: Cliente) => c.unidades },
+            { titulo: "Por confirmar", ancho: 10, tipo: "numero", valor: (c: Cliente) => c.porConfirmar },
+            { titulo: "Primer pedido", ancho: 17, tipo: "fecha", valor: (c: Cliente) => fechaLima(c.primero) },
+            { titulo: "Último pedido", ancho: 17, tipo: "fecha", valor: (c: Cliente) => fechaLima(c.ultimo) },
+            { titulo: "Tipo", ancho: 14, valor: (c: Cliente) => (esFrecuente(c) ? "Frecuente" : esInactivo(c) ? "Por recuperar" : "") },
+          ],
+        },
+      ]);
+    } catch {
+      mostrar("No se pudo armar el Excel");
+    }
+  }
 
   async function copiarNumeros() {
     const texto = lista.map((c) => `+51 ${formatoCelular(c.celular)}`).join("\n");
@@ -142,7 +169,10 @@ export default function ListaClientes({ clientes, tienda, slug }: { clientes: Cl
         {lista.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-linea pt-3 text-sm">
             <span className="text-suave">{numero(lista.length)} {lista.length === 1 ? "cliente" : "clientes"}</span>
-            <button className="btn-secundario h-9 px-3 text-sm" onClick={copiarNumeros}>Copiar números</button>
+            <div className="flex flex-wrap gap-2">
+              <button className="btn-secundario h-9 px-3 text-sm" onClick={descargar}>⬇️ Excel</button>
+              <button className="btn-secundario h-9 px-3 text-sm" onClick={copiarNumeros}>Copiar números</button>
+            </div>
           </div>
         )}
       </div>

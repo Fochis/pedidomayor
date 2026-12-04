@@ -8,5 +8,5 @@ export default async function PaginaPedidos({ searchParams }: { searchParams: Pr
   const q = ((await searchParams).q ?? "").slice(0, 40);
   const { supabase, tienda } = await exigirTienda();
   const { data } = await supabase.from("pedidos").select("*").eq("tienda_id", tienda.id).order("creado", { ascending: false }).limit(300).returns<FilaPedido[]>();
-  return <ListaPedidos pedidos={data ?? []} tienda={tienda.nombre} slug={tienda.slug} busquedaInicial={q} />;
+  return <ListaPedidos pedidos={data ?? []} tienda={tienda.nombre} slug={tienda.slug} tiendaId={tienda.id} busquedaInicial={q} />;
 }

@@ -67,6 +67,12 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - **Copiar números** copia los celulares de la lista que estás viendo, por ejemplo para armar una lista de difusión en WhatsApp.
 - **Ver sus pedidos** te lleva a Pedidos filtrado por ese cliente.
 
+## 6c. Descargar en Excel
+- **Pedidos → ⬇️ Descargar Excel:** elige las fechas (o toca *Este mes*, *Mes pasado*, *Este año*) y si quieres incluir los cancelados. El archivo trae 3 hojas: **Resumen** (pedidos, unidades y total por estado, y tus ventas), **Pedidos** (uno por fila, con cliente, agencia, guía y total) y **Detalle de productos** (cada producto, talla/color, cantidad y precio).
+- **Clientes → ⬇️ Excel:** la lista que estás viendo (con el filtro que elegiste).
+- **Productos → ⬇️ Excel:** tu inventario: precios, stock, valor a precio por mayor y, si tienes, el stock por talla y color.
+- Los archivos se abren en Excel, Google Sheets o WPS. Se arman en tu propio celular o computadora: tus datos no pasan por otro servidor.
+
 ## 7. Ver cómo va tu negocio (Resumen)
 - **Ventas confirmadas** de los últimos 30 días y cuánto subieron o bajaron frente a los 30 días anteriores.
 - **Pedidos por atender** y cuánto tienes por cobrar.

@@ -64,6 +64,11 @@ export default function FormularioEntrar({ confirmado, siguiente = "/panel" }: {
       });
       setCargando(false);
       if (error) return setError(traducirError(error.message, modo));
+      // Supabase no avisa si el correo ya tiene cuenta: devuelve un usuario sin identidades y no envía correo
+      if (data.user && data.user.identities?.length === 0) {
+        cambiarModo("entrar");
+        return setError("Ese correo ya tiene una cuenta. Entra con tu contraseña o toca “¿Olvidaste tu contraseña?”.");
+      }
       if (data.session) {
         router.replace(siguiente);
         router.refresh();

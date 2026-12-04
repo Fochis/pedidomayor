@@ -2,6 +2,7 @@ import Link from "next/link";
 import Logo from "@/components/Logo";
 import type { FilaTienda } from "@/lib/db";
 import { CORREO_CONTACTO } from "@/lib/legal";
+import { PLANES, planDe } from "@/lib/planes";
 import { BarraInferior, Icono, MenuLateral } from "./NavPanel";
 
 type Props = { tienda: FilaTienda; correo: string; nuevos: number; esAdmin?: boolean; children: React.ReactNode };
@@ -26,6 +27,10 @@ export default function MarcoPanel({ tienda, correo, nuevos, esAdmin = false, ch
             <p className="truncate text-xs text-white/70">/{tienda.slug}</p>
           </div>
         </div>
+        <Link href="/panel/plan" className="mt-2 flex h-9 items-center justify-between rounded-xl px-3 text-sm text-white/80 hover:bg-white/10 hover:text-white">
+          <span>Plan <b className="text-white">{PLANES[planDe(tienda)].nombre}</b></span>
+          <span aria-hidden="true">→</span>
+        </Link>
         <div className="mt-6 flex-1">
           <MenuLateral nuevos={nuevos} slug={tienda.slug} />
         </div>

@@ -82,6 +82,12 @@
 - Pausar y reactivar tiendas con motivo: el catálogo deja de mostrarse, la base de datos rechaza pedidos nuevos y el dueño ve un aviso en su panel.
 - Enlace “Administración” en el panel para los administradores.
 
+## Fase 15 — Planes
+- Planes Gratis (30 productos) y Pro (2000 productos y más precios por mayor), revisados por la base de datos (`fase15.sql`). Sin cobros en la app.
+- Página **Mi plan** con uso de productos y botón **Quiero el plan Pro**; aviso en Productos al acercarse al límite.
+- Administración: plan de cada tienda, filtro “Piden Pro” y botón **Cambiar plan** (1, 3 o 12 meses o sin fin).
+- Sección **Planes** en la página de inicio.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

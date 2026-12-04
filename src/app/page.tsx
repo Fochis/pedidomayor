@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import { PLANES, type Plan } from "@/lib/planes";
 
 const PASOS = [
   { n: "1", titulo: "Sube tus productos", texto: "Foto desde tu celular, precio por menor, precio por mayor y desde cuántas unidades aplica." },
@@ -17,7 +18,7 @@ const BENEFICIOS = [
 ];
 
 const PREGUNTAS = [
-  { p: "¿Cuánto cuesta?", r: "Mientras la aplicación está en desarrollo, crear tu catálogo es gratis. Te avisaremos con tiempo antes de cualquier cambio." },
+  { p: "¿Cuánto cuesta?", r: "Mientras la aplicación está en desarrollo, los dos planes son gratis: el plan Gratis hasta 30 productos y el plan Pro, que nos pides desde tu panel. Te avisaremos con tiempo antes de cualquier cambio." },
   { p: "¿Mis clientes tienen que descargar algo?", r: "No. Abren tu link desde el navegador del celular, eligen productos y envían el pedido por WhatsApp." },
   { p: "¿Necesito saber de tecnología?", r: "No. Si sabes usar WhatsApp, puedes usar PedidoMayor. Creas tu tienda en menos de 5 minutos." },
   { p: "¿Sirve para cualquier rubro?", r: "Sí: textiles, calzado, abarrotes, bazar, cosméticos… cualquier negocio que venda por menor y por mayor." },
@@ -33,6 +34,7 @@ export default function Inicio() {
           <div className="hidden items-center gap-6 text-sm font-semibold text-suave md:flex">
             <a href="#como" className="hover:text-mag">Cómo funciona</a>
             <a href="#beneficios" className="hover:text-mag">Beneficios</a>
+            <a href="#planes" className="hover:text-mag">Planes</a>
             <a href="#preguntas" className="hover:text-mag">Preguntas</a>
           </div>
           <div className="flex items-center gap-2">
@@ -134,6 +136,31 @@ export default function Inicio() {
                 <li>✓ Cada pedido llega completo y ordenado</li>
               </ul>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Planes */}
+      <section id="planes" className="scroll-mt-20 py-16 lg:py-24">
+        <div className="contenedor">
+          <p className="text-sm font-bold uppercase tracking-wider text-mag">Planes</p>
+          <h2 className="mt-2 max-w-2xl font-display text-3xl font-extrabold sm:text-4xl">Empieza gratis, crece cuando lo necesites</h2>
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            {(["gratis", "pro"] as Plan[]).map((p) => (
+              <div key={p} className={`flex flex-col rounded-3xl p-6 ${p === "pro" ? "bg-mag text-white" : "border border-linea bg-white"}`}>
+                <h3 className="font-display text-2xl font-extrabold">{PLANES[p].nombre}</h3>
+                <p className={`mt-1 font-semibold ${p === "pro" ? "text-corn" : "text-mag"}`}>{PLANES[p].precio}</p>
+                <ul className={`mt-4 flex-1 space-y-2 ${p === "pro" ? "text-white/90" : "text-suave"}`}>
+                  {PLANES[p].incluye.map((x) => <li key={x}>✓ {x}</li>)}
+                </ul>
+                <Link
+                  href="/entrar"
+                  className={`mt-6 inline-flex h-12 items-center justify-center rounded-xl px-6 font-bold ${p === "pro" ? "bg-corn text-ink hover:brightness-95" : "bg-mag text-white hover:bg-mag-oscuro"}`}
+                >
+                  {p === "pro" ? "Crear mi catálogo y pedir Pro" : "Crear mi catálogo gratis"}
+                </Link>
+              </div>
+            ))}
           </div>
         </div>
       </section>

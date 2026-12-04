@@ -6,6 +6,9 @@ import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { diaClave, hace, numero, solesCorto } from "@/lib/formato";
 import { descargarExcel, fechaLima, nombreArchivo } from "@/lib/excel";
 import Aviso, { useAviso } from "../panel/Aviso";
+import { PLANES } from "@/lib/planes";
+
+const PLANES_LIMITE_GRATIS = PLANES.gratis.productos;
 
 export type Totales = {
   usuarios: number;
@@ -14,6 +17,8 @@ export type Totales = {
   tiendas: number;
   tiendas_7d: number;
   pausadas: number;
+  pro?: number;
+  piden_pro?: number;
   pedidos_hoy: number;
   pedidos_30d: number;
   ventas_30d: number;
@@ -37,9 +42,13 @@ export type TiendaAdmin = {
   pausada: boolean;
   pausada_motivo: string | null;
   pausada_en: string | null;
+  plan?: "gratis" | "pro";
+  plan_vigente?: "gratis" | "pro";
+  plan_hasta?: string | null;
+  plan_solicitado?: string | null;
 };
 
-type Filtro = "todas" | "activas" | "sinProductos" | "sinPedidos" | "pausadas";
+type Filtro = "todas" | "activas" | "sinProductos" | "sinPedidos" | "pausadas" | "pidenPro" | "pro";
 type Orden = "nuevas" | "pedidos" | "ventas" | "actividad";
 
 const FILTROS: { valor: Filtro; texto: string; prueba: (t: TiendaAdmin) => boolean }[] = [
@@ -48,7 +57,18 @@ const FILTROS: { valor: Filtro; texto: string; prueba: (t: TiendaAdmin) => boole
   { valor: "sinProductos", texto: "Sin productos", prueba: (t) => t.productos_activos === 0 },
   { valor: "sinPedidos", texto: "Sin pedidos", prueba: (t) => t.pedidos === 0 },
   { valor: "pausadas", texto: "Pausadas", prueba: (t) => t.pausada },
+  { valor: "pidenPro", texto: "Piden Pro", prueba: (t) => !!t.plan_solicitado },
+  { valor: "pro", texto: "Plan Pro", prueba: (t) => t.plan_vigente === "pro" },
 ];
+
+const DURACIONES = [
+  { texto: "1 mes", meses: 1 },
+  { texto: "3 meses", meses: 3 },
+  { texto: "12 meses", meses: 12 },
+  { texto: "Sin fecha de fin", meses: 0 },
+];
+
+const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Lima" });
 
 const MOTIVOS = ["Productos o contenido no permitido", "Reportes de estafa", "Datos falsos", "A pedido del dueño"];
 
@@ -61,13 +81,16 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
   const [pausando, setPausando] = useState<TiendaAdmin | null>(null);
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [cambiando, setCambiando] = useState<TiendaAdmin | null>(null);
+  const [nuevoPlan, setNuevoPlan] = useState<"gratis" | "pro">("pro");
+  const [meses, setMeses] = useState(1);
 
   useEffect(() => {
-    if (!pausando) return;
-    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setPausando(null);
+    if (!pausando && !cambiando) return;
+    const cerrar = (e: KeyboardEvent) => { if (e.key === "Escape") { setPausando(null); setCambiando(null); } };
     window.addEventListener("keydown", cerrar);
     return () => window.removeEventListener("keydown", cerrar);
-  }, [pausando]);
+  }, [pausando, cambiando]);
 
   const q = busqueda.trim().toLowerCase();
   const prueba = FILTROS.find((f) => f.valor === filtro)!.prueba;
@@ -91,6 +114,29 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
     router.refresh();
   }
 
+  function abrirPlan(t: TiendaAdmin) {
+    setCambiando(t);
+    setNuevoPlan(t.plan_vigente === "pro" ? "gratis" : "pro");
+    setMeses(1);
+  }
+
+  async function guardarPlan() {
+    if (!cambiando) return;
+    let hasta: string | null = null;
+    if (nuevoPlan === "pro" && meses > 0) {
+      const d = new Date();
+      d.setMonth(d.getMonth() + meses);
+      hasta = d.toISOString();
+    }
+    setOcupado(true);
+    const { error } = await crearClienteNavegador().rpc("admin_cambiar_plan", { p_tienda: cambiando.id, p_plan: nuevoPlan, p_hasta: hasta });
+    setOcupado(false);
+    if (error) return mostrar("No se pudo cambiar el plan. Inténtalo otra vez.");
+    mostrar(`${cambiando.nombre}: plan ${nuevoPlan === "pro" ? "Pro" : "Gratis"} ✅`);
+    setCambiando(null);
+    router.refresh();
+  }
+
   async function descargar() {
     try {
       await descargarExcel(nombreArchivo("tiendas-pedidomayor", diaClave(new Date())), [
@@ -110,6 +156,9 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
             { titulo: "Ventas 30 días", ancho: 14, tipo: "soles", valor: (t: TiendaAdmin) => Number(t.ventas_30d) },
             { titulo: "Último pedido", ancho: 17, tipo: "fecha", valor: (t: TiendaAdmin) => (t.ultimo_pedido ? fechaLima(t.ultimo_pedido) : null) },
             { titulo: "Estado", ancho: 12, valor: (t: TiendaAdmin) => (t.pausada ? "Pausada" : "Activa") },
+            { titulo: "Plan", ancho: 10, valor: (t: TiendaAdmin) => (t.plan_vigente === "pro" ? "Pro" : "Gratis") },
+            { titulo: "Pro hasta", ancho: 17, tipo: "fecha", valor: (t: TiendaAdmin) => (t.plan_vigente === "pro" && t.plan_hasta ? fechaLima(t.plan_hasta) : null) },
+            { titulo: "Pidió Pro", ancho: 17, tipo: "fecha", valor: (t: TiendaAdmin) => (t.plan_solicitado ? fechaLima(t.plan_solicitado) : null) },
           ],
         },
       ]);
@@ -130,7 +179,7 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
 
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          { titulo: "Tiendas", valor: numero(totales.tiendas), nota: `${numero(totales.tiendas_7d)} nuevas esta semana` },
+          { titulo: "Tiendas", valor: numero(totales.tiendas), nota: `${numero(totales.tiendas_7d)} nuevas esta semana · ${numero(totales.pro ?? 0)} Pro${totales.piden_pro ? ` · ${numero(totales.piden_pro)} piden Pro` : ""}` },
           { titulo: "Cuentas", valor: numero(totales.usuarios), nota: `${numero(totales.sin_tienda)} sin tienda · ${numero(totales.sin_confirmar)} sin confirmar correo` },
           { titulo: "Pedidos", valor: numero(totales.pedidos_30d), nota: `últimos 30 días · ${numero(totales.pedidos_hoy)} hoy` },
           { titulo: "Ventas de las tiendas", valor: solesCorto(Number(totales.ventas_30d)), nota: "últimos 30 días (pagados, enviados y entregados)" },
@@ -191,6 +240,10 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate font-semibold">{t.nombre}</p>
                     {t.pausada && <span className="rounded-full bg-mag px-2 py-0.5 text-xs font-semibold text-white">Pausada</span>}
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${t.plan_vigente === "pro" ? "bg-ink text-white" : "bg-crema text-suave"}`}>
+                      {t.plan_vigente === "pro" ? `Pro${t.plan_hasta ? ` hasta ${fechaCorta(t.plan_hasta)}` : ""}` : "Gratis"}
+                    </span>
+                    {t.plan_solicitado && <span className="rounded-full bg-corn px-2 py-0.5 text-xs font-semibold text-ink">⭐ Pidió Pro</span>}
                     {!t.correo_confirmado && <span className="rounded-full bg-corn-claro px-2 py-0.5 text-xs font-semibold text-cafe">Correo sin confirmar</span>}
                   </div>
                   <a href={`/${t.slug}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-mag">/{t.slug} ↗</a>
@@ -224,6 +277,7 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
                     Pausar tienda
                   </button>
                 )}
+                <button className="btn-secundario h-10 px-4 text-sm" onClick={() => abrirPlan(t)}>Cambiar plan</button>
                 {t.correo && (
                   <a className="btn-secundario flex h-10 items-center px-4 text-sm" href={`mailto:${t.correo}?subject=${encodeURIComponent(`Tu tienda ${t.nombre} en PedidoMayor`)}`}>
                     Escribir correo
@@ -258,6 +312,42 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
               <button className="btn-principal h-10 px-4 text-sm" disabled={ocupado} onClick={() => cambiarPausa(pausando, true, motivo)}>
                 {ocupado ? "Pausando…" : "Pausar tienda"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {cambiando && (
+        <div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4" onClick={() => setCambiando(null)}>
+          <div role="dialog" aria-modal="true" aria-labelledby="titulo-plan" className="tarjeta max-h-[90dvh] w-full max-w-md space-y-3 overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <p id="titulo-plan" className="font-display text-lg font-extrabold">Plan de «{cambiando.nombre}»</p>
+            <p className="text-sm text-suave">
+              Ahora: {cambiando.plan_vigente === "pro" ? `Pro${cambiando.plan_hasta ? ` hasta ${fechaCorta(cambiando.plan_hasta)}` : " sin fecha de fin"}` : "Gratis"} · {numero(cambiando.productos)} productos.
+            </p>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Plan">
+              {(["gratis", "pro"] as const).map((p) => (
+                <button key={p} type="button" role="radio" aria-checked={nuevoPlan === p} onClick={() => setNuevoPlan(p)}
+                  className={`h-11 rounded-xl border font-semibold ${nuevoPlan === p ? "border-mag bg-mag text-white" : "border-linea bg-white"}`}>
+                  {p === "pro" ? "Pro" : "Gratis"}
+                </button>
+              ))}
+            </div>
+            {nuevoPlan === "pro" ? (
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Duración">
+                {DURACIONES.map((d) => (
+                  <button key={d.texto} type="button" role="radio" aria-checked={meses === d.meses} onClick={() => setMeses(d.meses)}
+                    className={`h-8 rounded-full border px-3 text-xs font-semibold ${meses === d.meses ? "border-mag bg-mag text-white" : "border-linea bg-white"}`}>
+                    {d.texto}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              cambiando.productos > PLANES_LIMITE_GRATIS && (
+                <p className="text-sm text-mag">Tiene {numero(cambiando.productos)} productos: no se borra ninguno, pero no podrá agregar más hasta bajar de {PLANES_LIMITE_GRATIS}.</p>
+              )
+            )}
+            <div className="flex justify-end gap-2">
+              <button className="btn-secundario h-10 px-4 text-sm" onClick={() => setCambiando(null)}>Cancelar</button>
+              <button className="btn-principal h-10 px-4 text-sm" disabled={ocupado} onClick={guardarPlan}>{ocupado ? "Guardando…" : "Guardar plan"}</button>
             </div>
           </div>
         </div>

@@ -15,6 +15,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
 | 9 | `supabase/fase10.sql` | Número de envío: columnas `pedidos.guia` y `guia_clave`, que el dueño puede editar |
+| 12 | `supabase/fase15.sql` | Planes: columnas `tiendas.plan`, `plan_hasta`, `plan_solicitado`, funciones `pm_plan_de`, `pm_limite_productos`, `pedir_plan_pro`, `admin_cambiar_plan`, trigger `productos_limites_plan`; amplía `admin_tiendas`, `admin_totales` y `tiendas_proteger_pausa` |
 | 11 | `supabase/fase14.sql` | Panel de administrador: tabla privada `admins`, columnas `tiendas.pausada`, `pausada_motivo`, `pausada_en`, funciones `pm_es_admin`, `admin_tiendas`, `admin_totales`, `admin_pausar_tienda` y triggers `tiendas_pausa` y `pedidos_tienda_activa` |
 | 10 | `supabase/fase13.sql` | Más de un precio por mayor: columna `productos.escalas`, funciones `pm_escalas_validas` y `pm_precio`, y `registrar_pedido` con escalas |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
@@ -147,6 +148,12 @@ Cada fila es una combinación de talla y/o color de un producto.
 - `admin_tiendas()` y `admin_totales()`: números por tienda y generales (correo del dueño, productos, pedidos, ventas). **No devuelven datos de los clientes de las tiendas.** Fallan con `sin permiso` si no eres administrador.
 - `admin_pausar_tienda(tienda, pausar, motivo)`: pausa o reactiva. Una tienda pausada no muestra su catálogo y el trigger `pedidos_tienda_activa` rechaza pedidos nuevos (`tienda pausada`).
 - Trigger `tiendas_pausa`: el dueño no puede cambiar `pausada`, `pausada_motivo` ni `pausada_en` (al crear una tienda quedan en falso/vacío).
+
+### Planes (fase 15)
+- `tiendas.plan` (`gratis` o `pro`), `plan_hasta` (`null` = sin fin) y `plan_solicitado` (el dueño pidió Pro). El dueño no puede cambiarlos (trigger `tiendas_pausa`); solo `pedir_plan_pro()` y `admin_cambiar_plan()`.
+- `pm_plan_de(tienda)`: plan vigente; un Pro vencido cuenta como Gratis (no se borra nada).
+- Trigger `productos_limites_plan` (solo para la app): Gratis hasta **30** productos (contando los ocultos) y sin precios por mayor extra; Pro hasta **2000**. Si un producto ya tenía escalas y la tienda vuelve a Gratis, se mantienen pero no se pueden cambiar.
+- No hay cobros dentro de la app: el administrador activa el plan Pro a mano.
 
 ## Consultas útiles
 

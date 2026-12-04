@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import ExportarInventario from "./ExportarInventario";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { PLANES, planDe } from "@/lib/planes";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { aProducto, type FilaProducto, type FilaTienda } from "@/lib/db";
 import { nombreVariante, soles } from "@/lib/pedido";
@@ -78,6 +80,16 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     return () => URL.revokeObjectURL(url);
   }, [archivo]);
 
+  const plan = planDe(tienda);
+  const limite = PLANES[plan].productos;
+  const lleno = productos.length >= limite;
+  const conEscalas = PLANES[plan].escalas;
+
+  function nuevoProducto() {
+    if (lleno) return mostrar(`Llegaste a ${limite} productos, el máximo del plan ${PLANES[plan].nombre}`);
+    abrirFormulario();
+  }
+
   const categorias = useMemo(() => Array.from(new Set(productos.map((p) => p.categoria))).sort(), [productos]);
   const conStock = productos.filter((p) => p.stock !== null);
   const unidades = conStock.reduce((s, p) => s + (p.stock ?? 0), 0);
@@ -149,6 +161,10 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
       previo = { desde, precio };
     }
     if (escalas.length > MAX_ESCALAS) return setError(`Puedes poner hasta ${MAX_ESCALAS} precios por mayor extra.`);
+    if (!conEscalas) {
+      // Plan Gratis: se guardan tal cual las que ya tenía (si bajó de plan); no se pueden agregar
+      escalas.splice(0, escalas.length, ...(editando?.escalas ?? []).map((x) => ({ desde: Number(x.desde), precio: Number(x.precio) })));
+    }
     const combos = combinaciones(borrador);
     if (combos.length > 120) return setError("Son demasiadas combinaciones de talla y color (máximo 120).");
 
@@ -188,6 +204,8 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
       : await supabase.from("productos").insert({ ...datos, tienda_id: tienda.id }).select("id").single();
     if (respuesta.error || !respuesta.data) {
       setGuardando(false);
+      if (respuesta.error?.message.includes("límite de productos")) return setError(`Llegaste a ${limite} productos, el máximo de tu plan. Mira el plan Pro en «Mi plan».`);
+      if (respuesta.error?.message.includes("plan Pro")) return setError("Más precios por mayor es del plan Pro.");
       return setError("No se pudo guardar. Revisa los datos e inténtalo otra vez.");
     }
     const errorVariantes = await guardarVariantes(respuesta.data.id, combos, borrador.stockVar);
@@ -271,13 +289,13 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportarInventario productos={productos} tienda={tienda.nombre} />
-          <button className="btn-principal" onClick={() => abrirFormulario()}>+ Agregar producto</button>
+          <button className="btn-principal" onClick={nuevoProducto}>+ Agregar producto</button>
         </div>
       </div>
 
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {[
-          ["Productos", numero(productos.length), `${categorias.length} categorías`],
+          ["Productos", `${numero(productos.length)}`, `de ${numero(limite)} del plan ${PLANES[plan].nombre} · ${categorias.length} categorías`],
           ["Unidades en almacén", numero(unidades), `${conStock.length} con control de stock`],
           ["Valor del inventario", solesCorto(Math.round(valor)), "a precio por mayor"],
           ["Por reponer", numero(bajos + agotados), `${agotados} agotados · ${bajos} con stock bajo`],
@@ -289,6 +307,17 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
           </div>
         ))}
       </dl>
+
+      {productos.length >= limite - 5 && (
+        <div role="status" className={`rounded-2xl border p-4 text-sm ${lleno ? "border-mag/40 bg-[#fdf2f5]" : "border-corn bg-corn-claro"}`}>
+          <p className="font-semibold">
+            {lleno ? `Llegaste a ${numero(limite)} productos, el máximo del plan ${PLANES[plan].nombre}.` : `Te quedan ${limite - productos.length} productos en el plan ${PLANES[plan].nombre}.`}
+          </p>
+          <p className="mt-1">
+            {plan === "gratis" ? <>Con el plan Pro puedes tener hasta {numero(PLANES.pro.productos)}. <Link href="/panel/plan" className="font-semibold text-mag underline">Ver planes</Link></> : "Si necesitas más, escríbenos."}
+          </p>
+        </div>
+      )}
 
       <div className="tarjeta space-y-3">
         <div className="flex flex-col gap-3 md:flex-row">
@@ -324,7 +353,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
           <p className="text-4xl" aria-hidden="true">📦</p>
           <p className="mt-2 font-semibold">Aún no tienes productos</p>
           <p className="mt-1 text-sm text-suave">Agrega el primero con su foto, precios y cuántas unidades tienes.</p>
-          <button className="btn-principal mt-4" onClick={() => abrirFormulario()}>Agregar mi primer producto</button>
+          <button className="btn-principal mt-4" onClick={nuevoProducto}>Agregar mi primer producto</button>
         </div>
       ) : visibles.length === 0 ? (
         <p className="tarjeta py-8 text-center text-suave">Ningún producto coincide con la búsqueda.</p>
@@ -439,7 +468,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
               <input required inputMode="numeric" value={borrador.minimoMayor} onChange={(e) => setBorrador({ ...borrador, minimoMayor: e.target.value.replace(/\D/g, "") })} />
             </label>
 
-            <EditorEscalas borrador={borrador} setBorrador={setBorrador} />
+            <EditorEscalas borrador={borrador} setBorrador={setBorrador} bloqueado={!conEscalas} />
 
             <EditorVariantes borrador={borrador} setBorrador={setBorrador} />
 
@@ -670,7 +699,19 @@ function EditorVariantes({ borrador, setBorrador }: { borrador: Borrador; setBor
 }
 
 // Más precios por mayor: "desde 50 unidades a S/ 10", "desde 100 a S/ 9"…
-function EditorEscalas({ borrador, setBorrador }: { borrador: Borrador; setBorrador: (b: Borrador) => void }) {
+function EditorEscalas({ borrador, setBorrador, bloqueado }: { borrador: Borrador; setBorrador: (b: Borrador) => void; bloqueado: boolean }) {
+  if (bloqueado) {
+    return (
+      <div className="space-y-1 rounded-2xl border border-dashed border-linea p-3 text-sm">
+        <p className="font-semibold">Más precios por mayor <span className="rounded-full bg-corn-claro px-2 py-0.5 text-xs font-semibold text-cafe">Plan Pro</span></p>
+        <p className="text-xs text-suave">Premia a quien compra más: ej. desde 50 unidades a S/ 10 y desde 100 a S/ 9.</p>
+        {borrador.escalas.length > 0 && (
+          <p className="text-xs">Este producto ya tiene: {borrador.escalas.map((e) => `desde ${e.desde}: S/ ${e.precio}`).join(" · ")} (se mantiene, pero no se puede cambiar).</p>
+        )}
+        <Link href="/panel/plan" className="text-sm font-semibold text-mag">Ver el plan Pro →</Link>
+      </div>
+    );
+  }
   const cambiar = (i: number, campo: "desde" | "precio", valor: string) =>
     setBorrador({ ...borrador, escalas: borrador.escalas.map((e, j) => (j === i ? { ...e, [campo]: valor } : e)) });
   const quitar = (i: number) => setBorrador({ ...borrador, escalas: borrador.escalas.filter((_, j) => j !== i) });

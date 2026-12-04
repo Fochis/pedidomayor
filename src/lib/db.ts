@@ -23,6 +23,9 @@ export type FilaTienda = {
   avisar_pedidos?: boolean;
   pausada?: boolean; // la pausó el administrador (fase 14)
   pausada_motivo?: string | null;
+  plan?: "gratis" | "pro"; // fase 15
+  plan_hasta?: string | null;
+  plan_solicitado?: string | null;
 };
 
 export type FilaProducto = {

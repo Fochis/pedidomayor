@@ -94,6 +94,11 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
 - Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 
+## Tu plan (Mi plan)
+- **Gratis:** hasta 30 productos y un precio por mayor por producto.
+- **Pro:** hasta 2000 productos y hasta 3 precios por mayor extra. Mientras la aplicación está en desarrollo también es gratis: entra a **Mi plan** (en el menú, o en **Perfil** desde el celular) y toca **Quiero el plan Pro**. Te lo activamos y te avisamos.
+- Si tu plan Pro termina, vuelves a Gratis sin perder nada; solo no podrás agregar productos por encima de 30.
+
 ## Si tu tienda aparece pausada
 Verás un aviso en tu panel con el motivo. Mientras esté pausada tu catálogo no se muestra y no llegan pedidos nuevos, pero tus productos y pedidos siguen guardados. Escríbenos al correo del aviso para revisarlo.
 

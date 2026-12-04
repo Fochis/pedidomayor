@@ -1,14 +1,30 @@
 import { notFound } from "next/navigation";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Catalogo from "@/components/Catalogo";
 import { obtenerTienda } from "@/lib/obtenerTienda";
 
 type Props = { params: Promise<{ slug: string }> };
 
+export async function generateViewport({ params }: Props): Promise<Viewport> {
+  const tienda = await obtenerTienda((await params).slug);
+  return { themeColor: tienda?.tema?.principal ?? "#b0124f" };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tienda = await obtenerTienda((await params).slug);
   if (!tienda) return {};
-  return { title: `${tienda.nombre} · PedidoMayor`, description: tienda.descripcion, ...(tienda.pausada ? { robots: { index: false } } : {}) };
+  const slug = (await params).slug;
+  return {
+    title: `${tienda.nombre} · PedidoMayor`,
+    description: tienda.descripcion,
+    ...(tienda.pausada
+      ? { robots: { index: false } }
+      : {
+          manifest: `/${slug}/manifest.webmanifest`,
+          icons: { apple: `/${slug}/icono/192` },
+          appleWebApp: { capable: true, title: tienda.nombre, statusBarStyle: "default" },
+        }),
+  };
 }
 
 export default async function PaginaTienda({ params }: Props) {

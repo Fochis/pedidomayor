@@ -1,5 +1,6 @@
 "use client";
 
+import InstalarApp from "./InstalarApp";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TEMA_BASE, variablesTema } from "@/lib/tema";
@@ -347,6 +348,11 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
       )}
 
       <footer className="border-t border-linea py-6 text-center text-xs text-suave">
+        {!tienda.demo && (
+          <div className="mb-3 text-sm">
+            <InstalarApp variante="enlace" nombre={tienda.nombre} />
+          </div>
+        )}
         Catálogo creado con <Link href="/" className="font-semibold text-mag">PedidoMayor</Link>
       </footer>
 

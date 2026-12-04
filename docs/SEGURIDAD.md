@@ -70,6 +70,9 @@ Definidas en `next.config.ts`:
 - El administrador ve números por tienda y el correo del dueño, nunca los datos de los clientes de cada tienda.
 - Solo el administrador puede pausar o reactivar una tienda (la base de datos lo impide aunque el dueño lo intente directo).
 
+## App instalable (fase 16)
+- El service worker (`public/sw.js`) solo guarda la página “Sin conexión” y un ícono. No guarda pedidos, el panel ni datos de clientes: todo lo demás va directo a la red.
+
 ## Enlaces de correo
 
 `/auth/confirmar` solo redirige a rutas internas simples (`/^\/(?!\/)[\w\-/]*$/`): rechaza `//otro.com`, `/\otro.com`, direcciones completas y parámetros, para que nadie use los enlaces de PedidoMayor para mandar a otra página.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import InstalarApp from "@/components/InstalarApp";
 import { ES_VENTA, type FilaPedido, type FilaProducto, type FilaTienda } from "@/lib/db";
 import { diaClave, hace, numero, solesCorto } from "@/lib/formato";
 import { EtiquetaEstado, EtiquetaStock, nivelStock } from "./etiquetas";
@@ -64,6 +65,7 @@ export default function VistaResumen({ tienda, pedidos, productos, miNombre }: P
 
   return (
     <div className="contenedor space-y-6 py-6 lg:py-10">
+      <InstalarApp variante="tarjeta" nombre="PedidoMayor" claveOcultar="pedidomayor:ocultar-instalar" />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <p className="text-sm font-semibold text-suave">{new Date().toLocaleDateString("es-PE", { timeZone: "America/Lima", weekday: "long", day: "numeric", month: "long" })}</p>

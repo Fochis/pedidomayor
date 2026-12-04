@@ -88,6 +88,11 @@
 - Administración: plan de cada tienda, filtro “Piden Pro” y botón **Cambiar plan** (1, 3 o 12 meses o sin fin).
 - Sección **Planes** en la página de inicio.
 
+## Fase 16 — Instalar en el celular (PWA)
+- Manifiesto del panel (`/manifest.webmanifest`, abre `/panel`) con íconos del logo (normales y *maskable*) e ícono para iPhone.
+- Cada catálogo es instalable por sus clientes: `/[slug]/manifest.webmanifest` con nombre y color de la tienda, e ícono generado (`/[slug]/icono/192|512`) con su logo o su inicial.
+- Service worker mínimo con página **Sin conexión**; botón **Instalar** en Resumen y enlace en el pie del catálogo (con pasos para iPhone).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

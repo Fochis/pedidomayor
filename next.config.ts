@@ -19,6 +19,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: seguridad },
+      // El service worker siempre se revisa en la red (para que los cambios lleguen rápido)
+      { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
       // El panel tiene datos privados: que el navegador no lo guarde en caché
       { source: "/panel/:path*", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
       { source: "/panel", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },

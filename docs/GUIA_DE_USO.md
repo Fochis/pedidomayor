@@ -94,6 +94,11 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
 - Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 
+## Instalar PedidoMayor en tu celular
+- **Android (Chrome):** en **Resumen** toca **Instalar** en la tarjeta “Instala PedidoMayor en tu celular”. Si no aparece, abre el menú ⋮ de Chrome → **Agregar a la pantalla principal**.
+- **iPhone (Safari):** toca **Compartir** (cuadrado con flecha ↑) → **Agregar a inicio** → **Agregar**.
+- Se abre directo en tu panel, a pantalla completa. Tus clientes también pueden instalar **tu catálogo** con el enlace “📲 Agregar este catálogo a mi celular” al final de tu catálogo: les aparece con el nombre y el color de tu tienda (y tu logo, si subiste uno).
+
 ## Tu plan (Mi plan)
 - **Gratis:** hasta 30 productos y un precio por mayor por producto.
 - **Pro:** hasta 2000 productos y hasta 3 precios por mayor extra. Mientras la aplicación está en desarrollo también es gratis: entra a **Mi plan** (en el menú, o en **Perfil** desde el celular) y toca **Quiero el plan Pro**. Te lo activamos y te avisamos.

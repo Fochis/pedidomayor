@@ -15,6 +15,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
 | 9 | `supabase/fase10.sql` | Número de envío: columnas `pedidos.guia` y `guia_clave`, que el dueño puede editar |
+| 13 | `supabase/fase17.sql` | Varias personas por tienda: tablas `miembros` e `invitaciones`, funciones `pm_tienda_de`, `pm_es_equipo`, `pm_mismo_equipo`, `pm_limite_miembros`, `crear_invitacion`, `cancelar_invitacion`, `quitar_miembro`, `salir_de_tienda`, `ver_invitacion`, `aceptar_invitacion`; reglas de productos, variantes, pedidos, comprobantes y fotos abiertas al equipo |
 | 12 | `supabase/fase15.sql` | Planes: columnas `tiendas.plan`, `plan_hasta`, `plan_solicitado`, funciones `pm_plan_de`, `pm_limite_productos`, `pedir_plan_pro`, `admin_cambiar_plan`, trigger `productos_limites_plan`; amplía `admin_tiendas`, `admin_totales` y `tiendas_proteger_pausa` |
 | 11 | `supabase/fase14.sql` | Panel de administrador: tabla privada `admins`, columnas `tiendas.pausada`, `pausada_motivo`, `pausada_en`, funciones `pm_es_admin`, `admin_tiendas`, `admin_totales`, `admin_pausar_tienda` y triggers `tiendas_pausa` y `pedidos_tienda_activa` |
 | 10 | `supabase/fase13.sql` | Más de un precio por mayor: columna `productos.escalas`, funciones `pm_escalas_validas` y `pm_precio`, y `registrar_pedido` con escalas |
@@ -96,10 +97,14 @@ Cada fila es una combinación de talla y/o color de un producto.
 | Tabla | Visitante (anon) | Usuario con sesión |
 |---|---|---|
 | tiendas | leer todas | crear y editar **solo la suya** |
-| productos | leer los activos | leer, crear, editar y borrar **solo los de su tienda** |
+| productos | leer los activos | leer, crear, editar y borrar **solo los de su tienda** (dueño o ayudante) |
 | variantes | leer las de productos activos | leer, crear, editar y borrar **solo las de sus productos** |
 | pedidos | ❌ nada (solo puede crear vía `registrar_pedido`) | leer los de su tienda y cambiar **solo `estado`, `guia` y `guia_clave`** |
 | perfiles | ❌ nada | leer y editar **solo el suyo** |
+| miembros | ❌ nada | el dueño ve los de su tienda; el ayudante ve solo su fila. Cambios solo con funciones |
+| invitaciones | ❌ nada | solo el dueño ve las de su tienda. Cambios solo con funciones |
+
+Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes significa **la tienda de la que es dueño o ayudante** (`pm_es_equipo`). `tiendas` y `perfiles` siguen siendo solo del dueño.
 
 **Storage — bucket `fotos`:** público para leer; cada usuario solo puede subir y borrar en su carpeta `fotos/<id-de-usuario>/…`.
 
@@ -154,6 +159,16 @@ Cada fila es una combinación de talla y/o color de un producto.
 - `pm_plan_de(tienda)`: plan vigente; un Pro vencido cuenta como Gratis (no se borra nada).
 - Trigger `productos_limites_plan` (solo para la app): Gratis hasta **30** productos (contando los ocultos) y sin precios por mayor extra; Pro hasta **2000**. Si un producto ya tenía escalas y la tienda vuelve a Gratis, se mantienen pero no se pueden cambiar.
 - No hay cobros dentro de la app: el administrador activa el plan Pro a mano.
+
+### Equipo: varias personas por tienda (fase 17)
+- `miembros(tienda_id, usuario, correo, creado)`: ayudantes de una tienda. Una persona ayuda en **una sola** tienda (`unique(usuario)`) y quien ya es dueño o ayudante no puede crear otra tienda.
+- `invitaciones(id, tienda_id, correo, codigo, creado, expira)`: código de 64 caracteres, vence a los **7 días**; una por correo y tienda.
+- `pm_es_equipo(tienda)`: ¿el usuario con sesión es dueño o ayudante de esa tienda? (para visitantes da falso). `pm_tienda_de(usuario)`: su tienda como dueño o ayudante.
+- `crear_invitacion(correo) → código`: solo el dueño; no su propio correo ni alguien que ya está. Cuenta ayudantes + invitaciones pendientes contra el límite: Gratis **1**, Pro **5** (`pm_limite_miembros`).
+- `ver_invitacion(código)`: tienda, correo y si sigue vigente (para la página `/unirse/<código>`; la usa también el visitante).
+- `aceptar_invitacion(código)`: exige sesión con **el mismo correo** invitado, que no tenga tienda y que haya cupo. Borra la invitación al usarla.
+- `cancelar_invitacion(id)`, `quitar_miembro(usuario)` (dueño) y `salir_de_tienda()` (ayudante).
+- Fotos: cada uno sube a su carpeta; se pueden borrar las fotos de cualquiera del mismo equipo (`pm_mismo_equipo`), para cambiar la foto de un producto.
 
 ## Consultas útiles
 

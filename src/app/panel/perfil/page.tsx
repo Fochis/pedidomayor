@@ -1,21 +1,29 @@
 import { exigirTienda, obtenerMiNombre } from "@/lib/miTienda";
 import Link from "next/link";
 import FormularioPerfil from "./FormularioPerfil";
+import CuentaAyudante from "./CuentaAyudante";
 import { PLANES, planDe } from "@/lib/planes";
 
 export const metadata = { title: "Perfil · PedidoMayor" };
 
 export default async function PaginaPerfil() {
-  const { user, tienda } = await exigirTienda();
+  const { user, tienda, rol } = await exigirTienda();
   const nombre = await obtenerMiNombre();
+  if (rol === "ayudante") return <CuentaAyudante tienda={tienda.nombre} correo={user.email ?? ""} usuarioId={user.id} miNombre={nombre} />;
   const plan = planDe(tienda);
   return (
     <>
       <div className="contenedor pt-6 lg:hidden">
-        <Link href="/panel/plan" className="tarjeta flex items-center justify-between gap-2">
-          <span><span className="text-sm text-suave">Tu plan:</span> <b>{PLANES[plan].nombre}</b></span>
-          <span className="text-sm font-semibold text-mag">Ver planes →</span>
-        </Link>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Link href="/panel/plan" className="tarjeta flex items-center justify-between gap-2">
+            <span><span className="text-sm text-suave">Tu plan:</span> <b>{PLANES[plan].nombre}</b></span>
+            <span className="text-sm font-semibold text-mag">Ver planes →</span>
+          </Link>
+          <Link href="/panel/equipo" className="tarjeta flex items-center justify-between gap-2">
+            <span><b>Tu equipo</b> <span className="text-sm text-suave">· ayudantes</span></span>
+            <span className="text-sm font-semibold text-mag">Invitar →</span>
+          </Link>
+        </div>
       </div>
       <FormularioPerfil tienda={tienda} correo={user.email ?? ""} usuarioId={user.id} miNombre={nombre} />
     </>

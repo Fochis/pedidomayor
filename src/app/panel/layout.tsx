@@ -7,7 +7,7 @@ import MarcoPanel from "./MarcoPanel";
 export const metadata: Metadata = { title: "Mi panel · PedidoMayor" };
 
 export default async function LayoutPanel({ children }: { children: React.ReactNode }) {
-  const { supabase, user, tienda } = await obtenerMiTienda();
+  const { supabase, user, tienda, rol } = await obtenerMiTienda();
 
   if (!tienda) {
     return (
@@ -29,7 +29,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   const nuevos = count ?? 0;
   const { data: esAdmin } = await supabase.rpc("pm_es_admin");
   return (
-    <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos} esAdmin={esAdmin === true}>
+    <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos} esAdmin={esAdmin === true} rol={rol}>
       {children}
     </MarcoPanel>
   );

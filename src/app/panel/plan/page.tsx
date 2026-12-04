@@ -1,4 +1,4 @@
-import { exigirTienda } from "@/lib/miTienda";
+import { exigirDueno } from "@/lib/miTienda";
 import { PLANES, planDe, type Plan } from "@/lib/planes";
 import { numero } from "@/lib/formato";
 import { CORREO_CONTACTO } from "@/lib/legal";
@@ -9,7 +9,7 @@ export const metadata = { title: "Mi plan · PedidoMayor" };
 const fecha = (iso: string) => new Date(iso).toLocaleDateString("es-PE", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Lima" });
 
 export default async function PaginaPlan() {
-  const { supabase, tienda } = await exigirTienda();
+  const { supabase, tienda } = await exigirDueno();
   const { count } = await supabase.from("productos").select("id", { count: "exact", head: true }).eq("tienda_id", tienda.id);
   const productos = count ?? 0;
   const plan = planDe(tienda);

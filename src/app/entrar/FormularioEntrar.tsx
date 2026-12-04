@@ -17,7 +17,7 @@ function traducirError(mensaje: string, modo: "registro" | "entrar") {
   return "Algo salió mal. Revisa tus datos e inténtalo otra vez.";
 }
 
-export default function FormularioEntrar({ confirmado }: { confirmado: boolean }) {
+export default function FormularioEntrar({ confirmado, siguiente = "/panel" }: { confirmado: boolean; siguiente?: string }) {
   const router = useRouter();
   const [modo, setModo] = useState<"registro" | "entrar">(confirmado ? "entrar" : "registro");
   const [correo, setCorreo] = useState("");
@@ -60,12 +60,12 @@ export default function FormularioEntrar({ confirmado }: { confirmado: boolean }
       const { data, error } = await supabase.auth.signUp({
         email,
         password: clave,
-        options: { emailRedirectTo: `${location.origin}/auth/confirmar` },
+        options: { emailRedirectTo: `${location.origin}/auth/confirmar${siguiente !== "/panel" ? `?siguiente=${encodeURIComponent(siguiente)}` : ""}` },
       });
       setCargando(false);
       if (error) return setError(traducirError(error.message, modo));
       if (data.session) {
-        router.replace("/panel");
+        router.replace(siguiente);
         router.refresh();
       } else setEnviado(true);
       return;
@@ -85,7 +85,7 @@ export default function FormularioEntrar({ confirmado }: { confirmado: boolean }
     }
     limpiarFallos();
     setClave("");
-    router.replace("/panel");
+    router.replace(siguiente);
     router.refresh();
   }
 

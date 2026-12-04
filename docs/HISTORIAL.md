@@ -93,6 +93,12 @@
 - Cada catálogo es instalable por sus clientes: `/[slug]/manifest.webmanifest` con nombre y color de la tienda, e ícono generado (`/[slug]/icono/192|512`) con su logo o su inicial.
 - Service worker mínimo con página **Sin conexión**; botón **Instalar** en Resumen y enlace en el pie del catálogo (con pasos para iPhone).
 
+## Fase 17 — Varias personas por tienda
+- El dueño invita ayudantes por correo desde **Equipo**; el enlace se envía por WhatsApp y vence en 7 días.
+- El ayudante entra con su propia cuenta y atiende pedidos, productos y clientes; Perfil, Diseño, Plan y Equipo siguen siendo solo del dueño.
+- Límite: 1 ayudante en Gratis, 5 en Pro. Página `/unirse/<código>` y "Dejar de ayudar" en Mi cuenta.
+- Reglas de la base de datos abiertas al equipo (`pm_es_equipo`) y probadas como dueño, ayudante, otra persona y visitante.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

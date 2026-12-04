@@ -3,12 +3,13 @@ import Logo from "@/components/Logo";
 import type { FilaTienda } from "@/lib/db";
 import { CORREO_CONTACTO } from "@/lib/legal";
 import { PLANES, planDe } from "@/lib/planes";
+import type { Rol } from "@/lib/miTienda";
 import { BarraInferior, Icono, MenuLateral } from "./NavPanel";
 
-type Props = { tienda: FilaTienda; correo: string; nuevos: number; esAdmin?: boolean; children: React.ReactNode };
+type Props = { tienda: FilaTienda; correo: string; nuevos: number; esAdmin?: boolean; rol?: Rol; children: React.ReactNode };
 
 // Estructura del panel: menú lateral (computadora) y barra inferior (celular)
-export default function MarcoPanel({ tienda, correo, nuevos, esAdmin = false, children }: Props) {
+export default function MarcoPanel({ tienda, correo, nuevos, esAdmin = false, rol = "dueno", children }: Props) {
   const inicial = (tienda.nombre.trim()[0] ?? "T").toUpperCase();
   return (
     <div className="min-h-dvh bg-crema lg:grid lg:grid-cols-[272px_minmax(0,1fr)]">
@@ -27,12 +28,16 @@ export default function MarcoPanel({ tienda, correo, nuevos, esAdmin = false, ch
             <p className="truncate text-xs text-white/70">/{tienda.slug}</p>
           </div>
         </div>
-        <Link href="/panel/plan" className="mt-2 flex h-9 items-center justify-between rounded-xl px-3 text-sm text-white/80 hover:bg-white/10 hover:text-white">
-          <span>Plan <b className="text-white">{PLANES[planDe(tienda)].nombre}</b></span>
-          <span aria-hidden="true">→</span>
-        </Link>
+        {rol === "dueno" ? (
+          <Link href="/panel/plan" className="mt-2 flex h-9 items-center justify-between rounded-xl px-3 text-sm text-white/80 hover:bg-white/10 hover:text-white">
+            <span>Plan <b className="text-white">{PLANES[planDe(tienda)].nombre}</b></span>
+            <span aria-hidden="true">→</span>
+          </Link>
+        ) : (
+          <p className="mt-2 px-3 text-sm text-white/80">Eres <b className="text-white">ayudante</b> de esta tienda</p>
+        )}
         <div className="mt-6 flex-1">
-          <MenuLateral nuevos={nuevos} slug={tienda.slug} />
+          <MenuLateral nuevos={nuevos} slug={tienda.slug} rol={rol} />
         </div>
         <div className="border-t border-white/15 pt-4">
           {esAdmin && (
@@ -82,7 +87,7 @@ export default function MarcoPanel({ tienda, correo, nuevos, esAdmin = false, ch
         )}
         {children}
       </main>
-      <BarraInferior nuevos={nuevos} />
+      <BarraInferior nuevos={nuevos} rol={rol} />
     </div>
   );
 }

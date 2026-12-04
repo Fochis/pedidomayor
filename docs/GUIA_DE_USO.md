@@ -94,6 +94,15 @@ En **Resumen** o **Perfil** está **Tu link para clientes**: toca **Copiar link*
 - PedidoMayor **nunca** te pedirá tu contraseña por WhatsApp.
 - Al registrarte aceptas los [Términos de uso](/terminos) y la [Política de privacidad](/privacidad). Los datos de tus clientes solo deben usarse para atender sus pedidos.
 
+## Tu equipo (ayudantes)
+Si alguien te ayuda con la tienda, puede entrar con **su propia cuenta**, sin que le des tu contraseña.
+1. Entra a **Equipo** (en el menú, o en **Perfil** desde el celular), escribe el correo de tu ayudante y toca **Crear invitación**.
+2. Toca **Enviar por WhatsApp** (o **Copiar mensaje**) para mandarle el enlace. Vence en 7 días.
+3. Tu ayudante abre el enlace y entra o crea su cuenta **con ese mismo correo**. Luego toca **Unirme**.
+- Tu ayudante puede ver el **Resumen**, atender **Pedidos**, editar **Productos** y ver **Clientes**. No puede cambiar los datos de tu negocio, el diseño, el plan ni el equipo.
+- **Plan Gratis:** 1 ayudante. **Plan Pro:** hasta 5.
+- Para quitar a alguien toca **Quitar** en Equipo. Tu ayudante también puede salir desde **Mi cuenta** → **Dejar de ayudar**.
+
 ## Instalar PedidoMayor en tu celular
 - **Android (Chrome):** en **Resumen** toca **Instalar** en la tarjeta “Instala PedidoMayor en tu celular”. Si no aparece, abre el menú ⋮ de Chrome → **Agregar a la pantalla principal**.
 - **iPhone (Safari):** toca **Compartir** (cuadrado con flecha ↑) → **Agregar a inicio** → **Agregar**.

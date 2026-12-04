@@ -70,6 +70,13 @@ Definidas en `next.config.ts`:
 - El administrador ve números por tienda y el correo del dueño, nunca los datos de los clientes de cada tienda.
 - Solo el administrador puede pausar o reactivar una tienda (la base de datos lo impide aunque el dueño lo intente directo).
 
+## Ayudantes (fase 17)
+- Cada ayudante entra con **su propia cuenta**; nadie comparte contraseña.
+- La invitación solo funciona con el correo invitado, vence a los 7 días y sirve una vez. Si el enlace llega a otra persona, no puede usarlo.
+- El ayudante puede ver y atender pedidos (con comprobantes), productos y clientes. **No** puede cambiar los datos del negocio, el diseño, el plan ni el equipo, ni ver los datos privados del dueño (`perfiles`). La base de datos lo impide aunque intente llamarla directo.
+- El dueño quita a un ayudante cuando quiera y pierde el acceso al instante.
+- Probado en la base de datos (dentro de una transacción que se deshizo): invitar, aceptar con otro correo (rechazado), acceso antes y después, intentos de editar la tienda, crear otra tienda o invitar (rechazados), quitar y catálogo público intacto.
+
 ## App instalable (fase 16)
 - El service worker (`public/sw.js`) solo guarda la página “Sin conexión” y un ícono. No guarda pedidos, el panel ni datos de clientes: todo lo demás va directo a la red.
 

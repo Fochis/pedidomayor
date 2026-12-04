@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { aSlug, SLUGS_RESERVADOS } from "@/lib/db";
@@ -13,6 +13,15 @@ export default function CrearTienda({ correo }: { correo: string }) {
   const [celular, setCelular] = useState("");
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(false);
+  const [invitacion, setInvitacion] = useState<string | null>(null);
+
+  // ¿Llegó aquí desde un enlace de invitación de ayudante? (se guarda en /unirse)
+  useEffect(() => {
+    try {
+      const g = JSON.parse(localStorage.getItem("pedidomayor:invitacion") ?? "null") as { codigo: string; fecha: number } | null;
+      if (g && Date.now() - g.fecha < 7 * 86_400_000 && /^[0-9a-f]{64}$/.test(g.codigo)) setInvitacion(g.codigo);
+    } catch {}
+  }, []);
 
   const slugFinal = slugTocado ? slug : aSlug(nombre);
 
@@ -41,6 +50,12 @@ export default function CrearTienda({ correo }: { correo: string }) {
         <h1 className="font-display text-2xl font-extrabold">¡Bienvenida/o! Creemos tu tienda</h1>
         <p className="mt-1 text-suave">Entraste como {correo}. Solo necesitamos 3 datos.</p>
       </div>
+      {invitacion && (
+        <a href={`/unirse/${invitacion}`} className="tarjeta block border-mag/40 bg-[#fdf2f5]">
+          <p className="font-semibold text-mag">🤝 Tienes una invitación para ayudar en una tienda</p>
+          <p className="text-sm">¿Vienes a ayudar en el negocio de otra persona? Toca aquí para aceptarla en vez de crear tu tienda.</p>
+        </a>
+      )}
       <form onSubmit={crear} className="tarjeta space-y-4">
         <label className="campo">
           Nombre de tu negocio

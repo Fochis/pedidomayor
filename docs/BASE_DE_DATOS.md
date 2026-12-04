@@ -11,6 +11,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 3 | `supabase/fase4b.sql` | Tabla privada `perfiles` |
 | 4 | `supabase/fase5.sql` | Colores del catálogo de cada tienda |
 | 5 | `supabase/fase6.sql` | Freno a pedidos falsos: tabla `pedidos_limite`, validación de datos y límites en `registrar_pedido`; borra los pedidos de ejemplo `EJ…` |
+| 6 | `supabase/fase7.sql` | Tallas y colores: tabla `variantes` con stock propio, trigger que suma el stock al producto, `registrar_pedido` y descuento de stock por variante; quita permisos de escritura de `anon` en `tiendas` y `productos` |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -46,6 +47,18 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | stock_minimo | int | avisar cuando el stock llegue a este número |
 | creado | timestamptz | |
 
+### `variantes` (fase 7)
+Cada fila es una combinación de talla y/o color de un producto.
+| Columna | Tipo | Notas |
+|---|---|---|
+| id, producto_id | uuid | se borra con el producto |
+| talla | text | 1–20 caracteres o vacío |
+| color | text | 1–30 caracteres o vacío (al menos uno de los dos) |
+| stock | int | `null` = sin control; ≥ 0 |
+| orden | int | orden en que se muestran |
+
+Única por `(producto_id, talla, color)`. Si un producto tiene variantes, **su `stock` es la suma de las variantes** (lo mantiene el trigger `variantes_stock`), así el resumen, las alertas y las etiquetas siguen funcionando igual.
+
 ### `pedidos` (privada)
 | Columna | Tipo | Notas |
 |---|---|---|
@@ -53,7 +66,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | codigo | text | `^[A-Z0-9]{6,10}$`, único por tienda |
 | tienda_id | uuid | |
 | cliente_nombre, cliente_celular, ciudad, agencia, pago | text | **sin DNI** |
-| items | jsonb | `[{producto_id, nombre, cantidad, precio, por_mayor, subtotal}]` |
+| items | jsonb | `[{producto_id, variante_id?, variante?, nombre, cantidad, precio, por_mayor, subtotal}]` (`variante` = ej. `"M · Negro"`) |
 | unidades, total, ahorro | | calculados por la base de datos |
 | estado | text | `nuevo`, `pagado`, `enviado`, `entregado`, `cancelado` |
 | stock_descontado | boolean | control interno del trigger |
@@ -72,6 +85,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 |---|---|---|
 | tiendas | leer todas | crear y editar **solo la suya** |
 | productos | leer los activos | leer, crear, editar y borrar **solo los de su tienda** |
+| variantes | leer las de productos activos | leer, crear, editar y borrar **solo las de sus productos** |
 | pedidos | ❌ nada (solo puede crear vía `registrar_pedido`) | leer los de su tienda y cambiar **solo la columna `estado`** |
 | perfiles | ❌ nada | leer y editar **solo el suyo** |
 
@@ -84,6 +98,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 - Busca la tienda, recorre los productos (solo activos y de esa tienda), **calcula precios y totales en el servidor** (ignora cualquier precio enviado por el navegador), limita cantidades y textos, e inserta el pedido con estado `nuevo`.
 - Si el código ya existe para esa tienda, no duplica (`on conflict do nothing`).
 - **Desde la fase 6** también valida los datos del cliente en el servidor: nombre de 5 a 80 letras con nombre y apellido, celular peruano `9XXXXXXXX`, ciudad de 2 a 40 letras, y pago y agencia que la tienda realmente ofrece. No pide más de lo que hay en stock.
+- **Desde la fase 7:** si el producto tiene tallas/colores, cada línea debe traer `variante_id` (si no, se ignora) y no se pide más que el stock de esa variante. El **precio por mayor se calcula con el total de unidades del producto** sumando todas sus tallas y colores (ej. 6 S + 6 M = 12 → precio por mayor).
 - **Límites:** máximo 5 pedidos por celular por tienda en 1 hora, 15 por conexión en 1 hora y 300 por tienda al día. Si se pasa, responde `demasiados pedidos, intenta más tarde`.
 
 ### `pedidos_limite` (privada, solo interna)
@@ -96,6 +111,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 - Al pasar a `pagado`, `enviado` o `entregado` (la primera vez): **resta** las cantidades del stock (nunca baja de 0).
 - Al volver a `nuevo` o `cancelado`: **devuelve** las cantidades.
 - Solo afecta productos con stock controlado (`stock is not null`).
+- Si la línea tiene `variante_id`, mueve el stock **de esa variante** (y el trigger `variantes_stock` actualiza el total del producto).
 
 ## Consultas útiles
 

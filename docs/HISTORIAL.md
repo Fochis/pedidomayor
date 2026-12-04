@@ -39,6 +39,13 @@
 - Se borraron los 40 pedidos de ejemplo; la tienda `textiles-ejemplo` es solo demostración (sin WhatsApp).
 - Enlaces de correo más estrictos (solo rutas internas).
 
+## Fase 7 — Tallas y colores
+- Cada producto puede tener tallas, colores o ambos, **con stock propio por combinación** (`fase7.sql`).
+- Editor en Productos con plantillas de tallas, colores y stock por combinación.
+- En el catálogo, el cliente elige cantidades por talla y color; el precio por mayor cuenta el total del producto (docena surtida).
+- El pedido, el mensaje de WhatsApp y el panel muestran la talla y el color; el stock se descuenta y devuelve por variante.
+- Se quitaron permisos de escritura sobrantes de los visitantes en `tiendas` y `productos`.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

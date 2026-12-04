@@ -12,7 +12,7 @@ export const obtenerTienda = cache(async (slug: string) => {
   if (!tienda) return undefined;
   const { data: productos } = await supabase
     .from("productos")
-    .select("*")
+    .select("*, variantes(*)")
     .eq("tienda_id", tienda.id)
     .eq("activo", true)
     .order("creado")

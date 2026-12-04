@@ -1,9 +1,23 @@
-import type { Producto, Tienda } from "./tiendas";
+import type { Producto, Tienda, Variante } from "./tiendas";
 
-export type Carrito = Record<string, number>; // id de producto -> cantidad
+// Clave del carrito: "idProducto" o "idProducto~idVariante" (talla/color) -> cantidad
+export type Carrito = Record<string, number>;
+
+export const claveCarrito = (productoId: string, varianteId?: string) => (varianteId ? `${productoId}~${varianteId}` : productoId);
+
+export const nombreVariante = (v: { talla?: string | null; color?: string | null }) =>
+  [v.talla, v.color].filter(Boolean).join(" · ");
+
+// Unidades de un producto sumando todas sus tallas y colores (el precio por mayor se cuenta así)
+export function unidadesProducto(p: Producto, carrito: Carrito) {
+  if (!p.variantes?.length) return carrito[p.id] ?? 0;
+  return p.variantes.reduce((s, v) => s + (carrito[claveCarrito(p.id, v.id)] ?? 0), 0);
+}
 
 export type Linea = {
+  clave: string;
   producto: Producto;
+  variante?: Variante;
   cantidad: number;
   precioUnitario: number;
   esMayor: boolean;
@@ -41,20 +55,30 @@ export function precioUnitario(p: Producto, cantidad: number) {
 }
 
 export function calcularLineas(tienda: Tienda, carrito: Carrito): Linea[] {
-  return tienda.productos
-    .filter((p) => (carrito[p.id] ?? 0) > 0)
-    .map((p) => {
-      const cantidad = carrito[p.id];
-      const pu = precioUnitario(p, cantidad);
-      return {
-        producto: p,
-        cantidad,
-        precioUnitario: pu,
-        esMayor: pu === p.precioMayor && cantidad >= p.minimoMayor,
-        subtotal: cantidad * pu,
-        ahorro: cantidad * (p.precioMenor - pu),
-      };
-    });
+  return tienda.productos.flatMap((p) => {
+    const total = unidadesProducto(p, carrito);
+    if (total <= 0) return [];
+    const pu = precioUnitario(p, total);
+    const esMayor = total >= p.minimoMayor && pu === p.precioMayor;
+    const partes: { clave: string; variante?: Variante }[] = p.variantes?.length
+      ? p.variantes.map((v) => ({ clave: claveCarrito(p.id, v.id), variante: v }))
+      : [{ clave: p.id }];
+    return partes
+      .filter((x) => (carrito[x.clave] ?? 0) > 0)
+      .map(({ clave, variante }) => {
+        const cantidad = carrito[clave];
+        return {
+          clave,
+          producto: p,
+          variante,
+          cantidad,
+          precioUnitario: pu,
+          esMayor,
+          subtotal: cantidad * pu,
+          ahorro: cantidad * (p.precioMenor - pu),
+        };
+      });
+  });
 }
 
 export function totales(lineas: Linea[]) {
@@ -68,7 +92,7 @@ export function totales(lineas: Linea[]) {
 export function mensajeWhatsApp(tienda: Tienda, lineas: Linea[], envio: DatosEnvio, codigo?: string) {
   const { total } = totales(lineas);
   const detalle = lineas
-    .map((l) => `• ${l.cantidad} × ${l.producto.nombre} a ${soles(l.precioUnitario)}${l.esMayor ? " (por mayor)" : ""} = ${soles(l.subtotal)}`)
+    .map((l) => `• ${l.cantidad} × ${l.producto.nombre}${l.variante ? ` (${nombreVariante(l.variante)})` : ""} a ${soles(l.precioUnitario)}${l.esMayor ? " (por mayor)" : ""} = ${soles(l.subtotal)}`)
     .join("\n");
   return [
     `Hola ${tienda.nombre}, quiero hacer este pedido${codigo ? ` (N.° ${codigo})` : ""}:`,

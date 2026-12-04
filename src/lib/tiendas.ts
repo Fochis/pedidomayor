@@ -14,6 +14,14 @@ export type Producto = {
   forma: Forma;
   fotoUrl?: string; // foto real subida por el negocio
   stock?: number | null; // null o ausente = no controla stock
+  variantes?: Variante[]; // tallas y colores; si hay, el cliente elige una
+};
+
+export type Variante = {
+  id: string;
+  talla?: string;
+  color?: string;
+  stock?: number | null;
 };
 
 export type Tienda = {
@@ -47,7 +55,12 @@ const tiendas: Tienda[] = [
     pagos: ["Yape", "Plin", "Transferencia"],
     agencias: ["Shalom", "Olva Courier", "Marvisur", "Cruz del Sur Cargo", "Otra agencia"],
     productos: [
-      { id: "p1", nombre: "Polera algodón", categoria: "Poleras", precioMenor: 15, precioMayor: 12, minimoMayor: 12, color: "#2a9d8f", forma: "polera" },
+      {
+        id: "p1", nombre: "Polera algodón", categoria: "Poleras", precioMenor: 15, precioMayor: 12, minimoMayor: 12, color: "#2a9d8f", forma: "polera",
+        variantes: ["S", "M", "L", "XL"].flatMap((talla) =>
+          ["Negro", "Blanco", "Verde"].map((color) => ({ id: `p1-${talla}-${color}`, talla, color, stock: talla === "XL" && color === "Verde" ? 0 : 30 })),
+        ),
+      },
       { id: "p2", nombre: "Polera manga larga", categoria: "Poleras", precioMenor: 20, precioMayor: 16, minimoMayor: 12, color: "#264653", forma: "polera" },
       { id: "p3", nombre: "Chompa alpaca mix", categoria: "Chompas", precioMenor: 35, precioMayor: 25, minimoMayor: 12, color: "#b0124f", forma: "polera" },
       { id: "p4", nombre: "Gorro tejido", categoria: "Accesorios", precioMenor: 12, precioMayor: 8, minimoMayor: 12, color: "#d99a00", forma: "gorro" },

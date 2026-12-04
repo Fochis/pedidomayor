@@ -14,6 +14,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 **Para el cliente (catálogo público `/<tienda>`)**
 - Productos por categoría, con foto, precio por menor y por mayor (desde N unidades).
 - El precio por mayor se aplica solo al llegar a la cantidad mínima, y muestra cuánto ahorra.
+- **Tallas y colores** con stock propio por combinación; el precio por mayor cuenta todas las tallas juntas (docena surtida).
 - Respeta el stock: productos agotados no se pueden pedir y no se puede pedir más de lo disponible.
 - Formulario de envío: nombre y apellido, DNI, celular, ciudad, agencia y forma de pago (con validación).
 - Cada negocio muestra su catálogo con **sus propios colores**.
@@ -23,7 +24,7 @@ PedidoMayor permite que un negocio mayorista publique su catálogo con **precio 
 **Para el dueño (panel `/panel`)**
 - **Resumen:** ventas de 30 días con comparación vs. el mes anterior, pedidos por atender, ticket promedio, unidades vendidas, gráfico de ventas por día, productos más vendidos, ciudades de los clientes, últimos pedidos y alertas de stock.
 - **Pedidos:** filtro por estado, búsqueda, detalle, cambio de estado (Nuevo → Pagado → Enviado → Entregado / Cancelado) y botón para escribir al cliente por WhatsApp.
-- **Productos y stock:** alta/edición con foto, precios, stock y aviso de stock mínimo; ajuste rápido ±; filtros por stock bajo, agotados u ocultos; valor del inventario.
+- **Productos y stock:** alta/edición con foto, precios, stock, tallas y colores, y aviso de stock mínimo; ajuste rápido ±; filtros por stock bajo, agotados u ocultos; valor del inventario.
 - **Diseño:** 12 plantillas de colores por rubro (ropa, calzado, abarrotes, ferretería, belleza, juguetes, tecnología…), colores a mano con revisión de legibilidad y vista previa en vivo.
 - **Perfil:** logo, datos del negocio, RUC, horario, pagos y agencias, vista previa del catálogo, nombre privado del dueño, cambio de contraseña.
 - Cuenta segura: contraseñas de 8+ caracteres con letras y números (validado también en Supabase), medidor de seguridad, límite de intentos, anti‑robots, contraseña actual para cambiarla, cerrar sesión en todos los equipos. Ver [docs/SEGURIDAD.md](docs/SEGURIDAD.md).

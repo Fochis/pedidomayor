@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TEMA_BASE, variablesTema } from "@/lib/tema";
 import ProductoImagen from "./ProductoImagen";
-import { CIUDADES, type Tienda } from "@/lib/tiendas";
+import { CIUDADES, type Producto, type Tienda } from "@/lib/tiendas";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import {
-  calcularLineas, linkWhatsApp, mensajeWhatsApp, soles, totales, validarCliente,
+  calcularLineas, claveCarrito, linkWhatsApp, mensajeWhatsApp, nombreVariante, soles, totales, unidadesProducto, validarCliente,
   type Carrito, type DatosEnvio, type Linea,
 } from "@/lib/pedido";
 
@@ -29,6 +29,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("Todos");
   const [abierto, setAbierto] = useState(false);
+  const [eligiendo, setEligiendo] = useState<string | null>(null); // producto con tallas/colores abierto
   const [codigo, setCodigo] = useState("");
   useEffect(() => setCodigo(nuevoCodigo()), []);
   const [envio, setEnvio] = useState<DatosEnvio>({
@@ -57,13 +58,17 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
     try { localStorage.setItem(claveCarrito, JSON.stringify(carrito)); } catch {}
   }, [carrito, claveCarrito]);
 
-  // Cerrar la hoja del pedido con Escape
+  // Cerrar la hoja del pedido (o el selector de tallas) con Escape
   useEffect(() => {
-    if (!abierto) return;
-    const cerrar = (e: KeyboardEvent) => e.key === "Escape" && setAbierto(false);
+    if (!abierto && !eligiendo) return;
+    const cerrar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setEligiendo(null);
+      setAbierto(false);
+    };
     window.addEventListener("keydown", cerrar);
     return () => window.removeEventListener("keydown", cerrar);
-  }, [abierto]);
+  }, [abierto, eligiendo]);
 
   const categorias = useMemo(
     () => ["Todos", ...Array.from(new Set(tienda.productos.map((p) => p.categoria)))],
@@ -77,17 +82,23 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
   const lineas = calcularLineas(tienda, carrito);
   const { unidades, total, ahorro } = totales(lineas);
 
-  // No dejar pedir más de lo que hay en stock (si la tienda controla stock)
-  const tope = (id: string, n: number) => {
-    const stock = tienda.productos.find((p) => p.id === id)?.stock;
+  // No dejar pedir más de lo que hay en stock (si la tienda controla stock). La clave puede ser de una talla/color.
+  const stockDe = (clave: string) => {
+    const [id, varianteId] = clave.split("~");
+    const p = tienda.productos.find((x) => x.id === id);
+    return varianteId ? p?.variantes?.find((v) => v.id === varianteId)?.stock : p?.stock;
+  };
+  const tope = (clave: string, n: number) => {
+    const stock = stockDe(clave);
     return stock == null ? n : Math.min(n, stock);
   };
-  const cambiar = (id: string, delta: number) =>
-    setCarrito((c) => ({ ...c, [id]: tope(id, Math.max(0, (c[id] ?? 0) + delta)) }));
-  const fijar = (id: string, valor: string) => {
+  const cambiar = (clave: string, delta: number) =>
+    setCarrito((c) => ({ ...c, [clave]: tope(clave, Math.max(0, (c[clave] ?? 0) + delta)) }));
+  const fijar = (clave: string, valor: string) => {
     const n = Math.max(0, Math.floor(Number(valor) || 0));
-    setCarrito((c) => ({ ...c, [id]: tope(id, n) }));
+    setCarrito((c) => ({ ...c, [clave]: tope(clave, n) }));
   };
+  const productoEligiendo = tienda.productos.find((p) => p.id === eligiendo);
 
   // En la demo no hay número: WhatsApp deja elegir a quién mandarlo (para ver cómo queda el mensaje)
   const enlace = linkWhatsApp(tienda.demo ? "" : tienda.whatsapp, mensajeWhatsApp(tienda, lineas, envio, codigo || undefined));
@@ -99,7 +110,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
       .rpc("registrar_pedido", {
         p_slug: tienda.slug,
         p_codigo: codigo,
-        p_items: lineas.map((l) => ({ producto_id: l.producto.id, cantidad: l.cantidad })),
+        p_items: lineas.map((l) => ({ producto_id: l.producto.id, variante_id: l.variante?.id, cantidad: l.cantidad })),
         p_cliente: { nombre: envio.nombre, celular: envio.celular, ciudad: envio.ciudad, agencia: envio.agencia, pago: envio.pago },
       })
       .then(() => {}, () => {});
@@ -199,10 +210,11 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
               </p>
             )}
             {visibles.map((p) => {
-              const cant = carrito[p.id] ?? 0;
+              const conVariantes = !!p.variantes?.length;
+              const cant = unidadesProducto(p, carrito);
               const faltan = p.minimoMayor - cant;
               const descuento = Math.round((1 - p.precioMayor / p.precioMenor) * 100);
-              const agotado = p.stock === 0;
+              const agotado = conVariantes ? p.variantes!.every((v) => v.stock === 0) : p.stock === 0;
               const pocos = p.stock != null && p.stock > 0 && p.stock <= 24;
               return (
                 <article
@@ -238,7 +250,8 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                         ¡Quedan {p.stock}!
                       </span>
                     )}
-                    {cant > 0 && p.stock != null && cant >= p.stock && (
+                    {conVariantes && <OpcionesVariantes p={p} />}
+                    {!conVariantes && cant > 0 && p.stock != null && cant >= p.stock && (
                       <span className="mt-2 inline-block self-start rounded-full bg-mag/10 px-2 py-0.5 text-xs font-semibold text-mag-oscuro">
                         Máximo disponible: {p.stock}
                       </span>
@@ -252,6 +265,13 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                         {faltan <= 0 ? "✓ Precio por mayor aplicado" : `Faltan ${faltan} para precio por mayor`}
                       </span>
                     )}
+                    {conVariantes ? (
+                      <div className="mt-3 sm:mt-auto sm:pt-3">
+                        <button onClick={() => setEligiendo(p.id)} disabled={agotado} className={`h-11 w-full rounded-xl px-4 text-sm font-bold ${cant > 0 ? "border-2 border-mag bg-white text-mag-oscuro" : "bg-mag text-white"} disabled:opacity-50`}>
+                          {cant > 0 ? `Cambiar tallas y colores (${cant})` : "Elegir talla y color"}
+                        </button>
+                      </div>
+                    ) : (
                     <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-auto sm:pt-3">
                       <button onClick={() => cambiar(p.id, -1)} aria-label={`Quitar un ${p.nombre}`} className="btn-cant" disabled={agotado}>−</button>
                       <input
@@ -265,6 +285,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                       <button onClick={() => cambiar(p.id, 1)} aria-label={`Agregar un ${p.nombre}`} className="btn-cant" disabled={agotado}>+</button>
                       <button onClick={() => cambiar(p.id, 12)} className="btn-cant px-3 text-sm text-mag-oscuro" disabled={agotado}>+1 docena</button>
                     </div>
+                    )}
                   </div>
                 </article>
               );
@@ -279,6 +300,16 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
           </div>
         </aside>
       </div>
+
+      {productoEligiendo && (
+        <SelectorVariantes
+          p={productoEligiendo}
+          carrito={carrito}
+          cambiar={cambiar}
+          fijar={fijar}
+          cerrar={() => setEligiendo(null)}
+        />
+      )}
 
       <footer className="border-t border-linea py-6 text-center text-xs text-suave">
         Catálogo creado con <Link href="/" className="font-semibold text-mag">PedidoMayor</Link>
@@ -369,9 +400,10 @@ function ResumenPedido({ tienda, lineas, total, ahorro, envio, setEnvio, enlace,
       ) : (
         <section className="rounded-2xl bg-crema p-4">
           {lineas.map((l) => (
-            <div key={l.producto.id} className="flex justify-between gap-3 border-b border-dashed border-linea py-2 first:pt-0 last:border-0">
+            <div key={l.clave} className="flex justify-between gap-3 border-b border-dashed border-linea py-2 first:pt-0 last:border-0">
               <div>
                 {l.producto.nombre}
+                {l.variante && <span className="ml-1 rounded-md bg-white px-1.5 py-0.5 text-xs font-semibold text-mag-oscuro">{nombreVariante(l.variante)}</span>}
                 <div className="text-xs text-suave">
                   {l.cantidad} × {soles(l.precioUnitario)} · {l.esMayor ? "por mayor" : "por menor"}
                 </div>
@@ -488,6 +520,111 @@ function ResumenPedido({ tienda, lineas, total, ahorro, envio, setEnvio, enlace,
           atender este pedido (<a href="/privacidad" target="_blank" rel="noreferrer" className="font-semibold underline">privacidad</a>).
         </p>
       )}
+    </div>
+  );
+}
+
+// Tallas y colores disponibles, en la tarjeta del producto
+function OpcionesVariantes({ p }: { p: Producto }) {
+  const vs = p.variantes ?? [];
+  const tallas = Array.from(new Set(vs.map((v) => v.talla).filter(Boolean)));
+  const colores = Array.from(new Set(vs.map((v) => v.color).filter(Boolean)));
+  return (
+    <div className="mt-2 space-y-1 text-xs text-suave">
+      {tallas.length > 0 && <p><b className="text-ink">Tallas:</b> {tallas.join(", ")}</p>}
+      {colores.length > 0 && <p><b className="text-ink">Colores:</b> {colores.join(", ")}</p>}
+    </div>
+  );
+}
+
+type SelectorProps = {
+  p: Producto;
+  carrito: Carrito;
+  cambiar: (clave: string, delta: number) => void;
+  fijar: (clave: string, valor: string) => void;
+  cerrar: () => void;
+};
+
+// Hoja para elegir cuántas unidades de cada talla y color (se pueden mezclar: docena surtida)
+function SelectorVariantes({ p, carrito, cambiar, fijar, cerrar }: SelectorProps) {
+  const vs = p.variantes ?? [];
+  const total = unidadesProducto(p, carrito);
+  const faltan = p.minimoMayor - total;
+  const precio = total >= p.minimoMayor ? p.precioMayor : p.precioMenor;
+  // Agrupar por talla (si hay tallas) para que sea fácil de leer
+  const grupos = Array.from(new Set(vs.map((v) => v.talla ?? ""))).map((talla) => ({
+    talla,
+    items: vs.filter((v) => (v.talla ?? "") === talla),
+  }));
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center bg-ink/50 sm:items-center sm:p-6" onClick={cerrar}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="titulo-variantes"
+        onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-t-3xl bg-white sm:rounded-3xl"
+      >
+        <div className="flex items-start gap-3 border-b border-linea p-5">
+          <div className="min-w-0 flex-1">
+            <h2 id="titulo-variantes" className="font-display text-xl font-extrabold leading-tight">{p.nombre}</h2>
+            <p className="mt-1 text-sm text-suave">
+              {soles(p.precioMenor)} c/u · <b className="text-verde">{soles(p.precioMayor)} desde {p.minimoMayor} u.</b> (puedes mezclar tallas y colores)
+            </p>
+          </div>
+          <button className="h-10 w-10 shrink-0 rounded-full text-2xl text-suave" aria-label="Cerrar" onClick={cerrar}>×</button>
+        </div>
+
+        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+          {grupos.map((g) => (
+            <section key={g.talla || "sin-talla"}>
+              {g.talla && <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-suave">Talla {g.talla}</h3>}
+              <ul className="space-y-2">
+                {g.items.map((v) => {
+                  const clave = claveCarrito(p.id, v.id);
+                  const n = carrito[clave] ?? 0;
+                  const agotada = v.stock === 0;
+                  const etiqueta = g.talla ? v.color ?? `Talla ${v.talla}` : nombreVariante(v);
+                  return (
+                    <li key={v.id} className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2 ${n > 0 ? "border-mag bg-mag/5" : "border-linea"} ${agotada ? "opacity-50" : ""}`}>
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{etiqueta}</p>
+                        <p className="text-xs text-suave">
+                          {agotada ? "Agotado" : v.stock != null && v.stock <= 24 ? `Quedan ${v.stock}` : "Disponible"}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-1">
+                        <button className="btn-cant" aria-label={`Quitar uno de ${nombreVariante(v)}`} disabled={agotada || n === 0} onClick={() => cambiar(clave, -1)}>−</button>
+                        <input
+                          inputMode="numeric"
+                          disabled={agotada}
+                          value={n}
+                          onChange={(e) => fijar(clave, e.target.value)}
+                          aria-label={`Cantidad de ${p.nombre} ${nombreVariante(v)}`}
+                          className="h-9 w-12 rounded-lg border border-linea text-center text-base font-bold"
+                        />
+                        <button className="btn-cant" aria-label={`Agregar uno de ${nombreVariante(v)}`} disabled={agotada || (v.stock != null && n >= v.stock)} onClick={() => cambiar(clave, 1)}>+</button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+
+        <div className="space-y-2 border-t border-linea p-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+          <p className={`text-center text-sm font-semibold ${total === 0 ? "text-suave" : faltan <= 0 ? "text-verde" : "text-cafe"}`}>
+            {total === 0
+              ? "Elige cuántas quieres de cada una"
+              : faltan <= 0
+                ? `✓ ${total} unidades a ${soles(precio)} c/u (precio por mayor)`
+                : `${total} unidades · faltan ${faltan} para el precio por mayor`}
+          </p>
+          <button className="btn-principal w-full" onClick={cerrar}>{total > 0 ? `Listo · ${soles(total * precio)}` : "Cerrar"}</button>
+        </div>
+      </div>
     </div>
   );
 }

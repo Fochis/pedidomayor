@@ -127,15 +127,16 @@ export default function ListaPedidos({ pedidos, tienda }: { pedidos: FilaPedido[
                   </p>
                 )}
                 <button className="mt-2 text-sm font-semibold text-mag" onClick={() => setAbierto(ver ? null : p.id)} aria-expanded={ver}>
-                  {ver ? "Ocultar detalle" : `Ver detalle (${p.items.length} productos)`}
+                  {ver ? "Ocultar detalle" : `Ver detalle (${p.items.length} ${p.items.length === 1 ? "línea" : "líneas"})`}
                 </button>
                 {ver && (
                   <div className="mt-2 rounded-xl bg-crema p-3 text-sm">
                     <ul className="space-y-1">
                       {p.items.map((it) => (
-                        <li key={it.producto_id} className="flex justify-between gap-3">
+                        <li key={`${it.producto_id}~${it.variante_id ?? ""}`} className="flex justify-between gap-3">
                           <span>
                             {it.cantidad} × {it.nombre}
+                            {it.variante && <span className="ml-1 rounded-md bg-white px-1.5 py-0.5 text-xs font-semibold">{it.variante}</span>}
                             {it.por_mayor && <span className="ml-1 text-xs font-semibold text-verde">por mayor</span>}
                           </span>
                           <span className="whitespace-nowrap font-semibold">{soles(Number(it.subtotal))}</span>

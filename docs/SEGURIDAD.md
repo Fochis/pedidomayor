@@ -50,6 +50,10 @@ Definidas en `next.config.ts`:
 - En **Pedidos**, los pedidos *Nuevo* con más de 2 días se marcan para que el dueño confirme con el cliente antes de separar mercadería.
 - La tienda de demostración no registra pedidos ni abre WhatsApp.
 
+## Permisos de visitantes (fase 7)
+- Supabase da por defecto todos los permisos de tabla a `anon` y `authenticated`; RLS los frena, pero igual se quitaron: los visitantes **solo leen** `tiendas`, `productos` y `variantes`.
+- `variantes` solo la editan los dueños del producto (RLS con la tienda del producto).
+
 ## Enlaces de correo
 
 `/auth/confirmar` solo redirige a rutas internas simples (`/^\/(?!\/)[\w\-/]*$/`): rechaza `//otro.com`, `/\otro.com`, direcciones completas y parámetros, para que nadie use los enlaces de PedidoMayor para mandar a otra página.

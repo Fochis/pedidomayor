@@ -6,6 +6,6 @@ export const metadata = { title: "Productos · PedidoMayor" };
 
 export default async function PaginaProductos() {
   const { supabase, user, tienda } = await exigirTienda();
-  const { data } = await supabase.from("productos").select("*").eq("tienda_id", tienda.id).order("creado").returns<FilaProducto[]>();
+  const { data } = await supabase.from("productos").select("*, variantes(*)").eq("tienda_id", tienda.id).order("creado").returns<FilaProducto[]>();
   return <GestionProductos tienda={tienda} productos={data ?? []} usuarioId={user.id} />;
 }

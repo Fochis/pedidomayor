@@ -35,12 +35,24 @@ export type FilaProducto = {
   stock: number | null;
   stock_minimo: number;
   creado: string;
+  variantes?: FilaVariante[]; // tallas y colores (si la consulta las trae)
+};
+
+export type FilaVariante = {
+  id: string;
+  producto_id: string;
+  talla: string | null;
+  color: string | null;
+  stock: number | null;
+  orden: number;
 };
 
 export type EstadoPedido = "nuevo" | "pagado" | "enviado" | "entregado" | "cancelado";
 
 export type ItemPedido = {
   producto_id: string;
+  variante_id?: string;
+  variante?: string; // "M · Negro"
   nombre: string;
   cantidad: number;
   precio: number;
@@ -90,6 +102,11 @@ export function aProducto(f: FilaProducto, i: number): Producto {
     forma: "polera",
     fotoUrl: f.foto_url ?? undefined,
     stock: f.stock,
+    variantes: f.variantes?.length
+      ? [...f.variantes]
+          .sort((a, b) => a.orden - b.orden)
+          .map((v) => ({ id: v.id, talla: v.talla ?? undefined, color: v.color ?? undefined, stock: v.stock }))
+      : undefined,
   };
 }
 

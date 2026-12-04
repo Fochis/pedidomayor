@@ -29,10 +29,17 @@ Esta guía explica, paso a paso, cómo usar PedidoMayor para vender por mayor.
 3. Pon el **precio por menor**, el **precio por mayor** y **desde cuántas unidades** aplica el precio por mayor.
 4. En **Stock en almacén** escribe cuántas unidades tienes y cuándo quieres que te avisemos (ej. cuando queden 12).
    Si lo dejas vacío, ese producto no controla stock.
-5. Guarda.
+5. ¿Vendes en tallas o colores? Toca **+ Tallas y colores**:
+   - Elige una plantilla (S·M·L·XL, Niños, Pantalón, Calzado, Talla única) o escribe tus tallas separadas por comas.
+   - Escribe los colores (ej. Negro, Blanco, Azul).
+   - Pon el stock de cada combinación, o usa **Poner a todas** para el mismo número en todas.
+   - El stock del producto será la suma de todas sus combinaciones.
+6. Guarda.
+
+Tu cliente elegirá talla y color en el catálogo. El precio por mayor cuenta **todas** las tallas y colores del producto juntos (6 S + 6 M = una docena).
 
 Consejos:
-- Usa los botones **−** y **+** de la lista para corregir el stock rápido (o escribe el número y presiona Enter).
+- Usa los botones **−** y **+** de la lista para corregir el stock rápido (en productos con tallas y colores, el stock se corrige en **Editar**) (o escribe el número y presiona Enter).
 - Filtra por **Stock bajo** o **Agotados** para saber qué reponer.
 - **Ocultar** saca el producto del catálogo sin borrarlo.
 

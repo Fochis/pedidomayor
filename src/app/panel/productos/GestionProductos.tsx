@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { aProducto, type FilaProducto, type FilaTienda } from "@/lib/db";
-import { soles } from "@/lib/pedido";
+import { nombreVariante, soles } from "@/lib/pedido";
 import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
 import { numero, solesCorto } from "@/lib/formato";
 import ProductoImagen from "@/components/ProductoImagen";
@@ -23,16 +23,41 @@ type Borrador = {
   stock: string;
   stockMinimo: string;
   fotoUrl: string | null;
+  tallas: string[];
+  colores: string[];
+  stockVar: Record<string, string>; // "talla|color" -> unidades ("" = sin control)
 };
+
+const claveVar = (talla: string | null, color: string | null) => `${talla ?? ""}|${color ?? ""}`;
+
+// Todas las combinaciones de talla y color del borrador
+function combinaciones(b: Pick<Borrador, "tallas" | "colores">) {
+  if (!b.tallas.length && !b.colores.length) return [];
+  const ts: (string | null)[] = b.tallas.length ? b.tallas : [null];
+  const cs: (string | null)[] = b.colores.length ? b.colores : [null];
+  return ts.flatMap((talla) => cs.map((color) => ({ talla, color, clave: claveVar(talla, color) })));
+}
+
+const PLANTILLAS_TALLAS: [string, string[]][] = [
+  ["S · M · L · XL", ["S", "M", "L", "XL"]],
+  ["Niños 2–16", ["2", "4", "6", "8", "10", "12", "14", "16"]],
+  ["Pantalón 28–36", ["28", "30", "32", "34", "36"]],
+  ["Calzado 35–40", ["35", "36", "37", "38", "39", "40"]],
+  ["Talla única", ["Única"]],
+];
 
 type Filtro = "todos" | "bajo" | "agotado" | "oculto";
 
-const VACIO: Borrador = { nombre: "", categoria: "", precioMenor: "", precioMayor: "", minimoMayor: "12", stock: "", stockMinimo: "6", fotoUrl: null };
+const VACIO: Borrador = {
+  nombre: "", categoria: "", precioMenor: "", precioMayor: "", minimoMayor: "12", stock: "", stockMinimo: "6", fotoUrl: null,
+  tallas: [], colores: [], stockVar: {},
+};
 
 export default function GestionProductos({ tienda, productos, usuarioId }: Props) {
   const router = useRouter();
   const supabase = crearClienteNavegador();
   const [borrador, setBorrador] = useState<Borrador | null>(null);
+  const [editando, setEditando] = useState<FilaProducto | null>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [vistaFoto, setVistaFoto] = useState<string | null>(null);
   const [guardando, setGuardando] = useState(false);
@@ -68,6 +93,9 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
   function abrirFormulario(p?: FilaProducto) {
     setError("");
     setArchivo(null);
+    setEditando(p ?? null);
+    const vs = [...(p?.variantes ?? [])].sort((a, b) => a.orden - b.orden);
+    const unicos = (xs: (string | null)[]) => Array.from(new Set(xs.filter((x): x is string => !!x)));
     setBorrador(
       p
         ? {
@@ -80,6 +108,9 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
             stock: p.stock === null ? "" : String(p.stock),
             stockMinimo: String(p.stock_minimo),
             fotoUrl: p.foto_url,
+            tallas: unicos(vs.map((v) => v.talla)),
+            colores: unicos(vs.map((v) => v.color)),
+            stockVar: Object.fromEntries(vs.map((v) => [claveVar(v.talla, v.color), v.stock === null ? "" : String(v.stock)])),
           }
         : { ...VACIO, categoria: categoria || categorias[0] || "" },
     );
@@ -98,6 +129,8 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     if (mayor > menor) return setError("El precio por mayor debe ser igual o menor que el precio por menor.");
     if (!(minimo >= 2)) return setError("La cantidad para precio por mayor debe ser 2 o más.");
     if (stock !== null && !(stock >= 0)) return setError("El stock debe ser 0 o más (o déjalo vacío).");
+    const combos = combinaciones(borrador);
+    if (combos.length > 120) return setError("Son demasiadas combinaciones de talla y color (máximo 120).");
 
     setGuardando(true);
     let fotoUrl = borrador.fotoUrl;
@@ -124,15 +157,21 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
       precio_menor: menor,
       precio_mayor: mayor,
       minimo_mayor: minimo,
-      stock,
       stock_minimo: stockMinimo,
       foto_url: fotoUrl,
+      // Con tallas/colores el stock del producto es la suma de ellas (lo calcula la base de datos)
+      ...(combos.length ? {} : { stock }),
     };
-    const { error } = borrador.id
-      ? await supabase.from("productos").update(datos).eq("id", borrador.id)
-      : await supabase.from("productos").insert({ ...datos, tienda_id: tienda.id });
+    const respuesta = borrador.id
+      ? await supabase.from("productos").update(datos).eq("id", borrador.id).select("id").single()
+      : await supabase.from("productos").insert({ ...datos, tienda_id: tienda.id }).select("id").single();
+    if (respuesta.error || !respuesta.data) {
+      setGuardando(false);
+      return setError("No se pudo guardar. Revisa los datos e inténtalo otra vez.");
+    }
+    const errorVariantes = await guardarVariantes(respuesta.data.id, combos, borrador.stockVar);
     setGuardando(false);
-    if (error) return setError("No se pudo guardar. Revisa los datos e inténtalo otra vez.");
+    if (errorVariantes) return setError("El producto se guardó, pero no las tallas y colores. Inténtalo otra vez.");
 
     const anterior = rutaDeFoto(borrador.fotoUrl);
     if (archivo && anterior) await supabase.storage.from("fotos").remove([anterior]);
@@ -140,6 +179,34 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
     setBorrador(null);
     mostrar(borrador.id ? "Producto actualizado ✅" : "Producto agregado ✅");
     router.refresh();
+  }
+
+  // Deja en la base de datos exactamente las combinaciones del formulario
+  async function guardarVariantes(productoId: string, combos: ReturnType<typeof combinaciones>, stockVar: Record<string, string>) {
+    const existentes = editando?.variantes ?? [];
+    const porClave = new Map(existentes.map((v) => [claveVar(v.talla, v.color), v]));
+    const quedan = new Set(combos.map((c) => c.clave));
+    const borrar = existentes.filter((v) => !quedan.has(claveVar(v.talla, v.color))).map((v) => v.id);
+    const filas = combos.map((c, orden) => {
+      const texto = (stockVar[c.clave] ?? "").trim();
+      return { producto_id: productoId, talla: c.talla, color: c.color, stock: texto === "" ? null : Math.max(0, Math.round(Number(texto))), orden };
+    });
+    const actualizar = filas.filter((f) => porClave.has(claveVar(f.talla, f.color))).map((f) => ({ ...f, id: porClave.get(claveVar(f.talla, f.color))!.id }));
+    const nuevas = filas.filter((f) => !porClave.has(claveVar(f.talla, f.color)));
+
+    if (borrar.length) {
+      const { error } = await supabase.from("variantes").delete().in("id", borrar);
+      if (error) return error;
+    }
+    if (actualizar.length) {
+      const { error } = await supabase.from("variantes").upsert(actualizar);
+      if (error) return error;
+    }
+    if (nuevas.length) {
+      const { error } = await supabase.from("variantes").insert(nuevas);
+      if (error) return error;
+    }
+    return null;
   }
 
   async function ajustarStock(p: FilaProducto, nuevo: number) {
@@ -261,13 +328,13 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
                         </div>
                         <div className="hidden min-w-0 lg:block">
                           <p className="truncate font-semibold">{p.nombre}</p>
-                          <p className="text-xs text-suave">{p.categoria}{!fila.activo && " · Oculto"}</p>
+                          <p className="text-xs text-suave">{p.categoria}{!fila.activo && " · Oculto"}{resumenVariantes(fila)}</p>
                         </div>
                       </div>
                     </td>
                     <td className="min-w-0 lg:hidden">
                       <p className="truncate font-semibold">{p.nombre}</p>
-                      <p className="text-xs text-suave">{p.categoria}{!fila.activo && " · Oculto"}</p>
+                      <p className="text-xs text-suave">{p.categoria}{!fila.activo && " · Oculto"}{resumenVariantes(fila)}</p>
                     </td>
                     <td className="lg:px-4 lg:py-3">
                       <span>{soles(p.precioMenor)}</span>
@@ -345,20 +412,34 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
               <input required inputMode="numeric" value={borrador.minimoMayor} onChange={(e) => setBorrador({ ...borrador, minimoMayor: e.target.value.replace(/\D/g, "") })} />
             </label>
 
+            <EditorVariantes borrador={borrador} setBorrador={setBorrador} />
+
             <fieldset className="space-y-3 rounded-2xl bg-crema p-4">
               <legend className="sr-only">Stock</legend>
               <p className="font-display font-extrabold">Stock en almacén</p>
               <div className="grid grid-cols-2 gap-3">
-                <label className="campo">
-                  Unidades que tienes
-                  <input inputMode="numeric" value={borrador.stock} onChange={(e) => setBorrador({ ...borrador, stock: e.target.value.replace(/\D/g, "") })} placeholder="Sin control" />
-                </label>
+                {combinaciones(borrador).length ? (
+                  <div className="campo">
+                    Unidades que tienes
+                    <p className="flex h-11 items-center rounded-xl bg-white px-3 font-bold">{totalVariantes(borrador) ?? "Sin control"}</p>
+                  </div>
+                ) : (
+                  <label className="campo">
+                    Unidades que tienes
+                    <input inputMode="numeric" value={borrador.stock} onChange={(e) => setBorrador({ ...borrador, stock: e.target.value.replace(/\D/g, "") })} placeholder="Sin control" />
+                  </label>
+                )}
                 <label className="campo">
                   Avisarme cuando queden
                   <input inputMode="numeric" value={borrador.stockMinimo} onChange={(e) => setBorrador({ ...borrador, stockMinimo: e.target.value.replace(/\D/g, "") })} />
                 </label>
               </div>
-              <p className="text-xs text-suave">Déjalo vacío si no quieres controlar el stock de este producto. Cuando marques un pedido como pagado, se descuenta solo.</p>
+              <p className="text-xs text-suave">
+                {combinaciones(borrador).length
+                  ? "Con tallas y colores, el stock es la suma de todas las combinaciones."
+                  : "Déjalo vacío si no quieres controlar el stock de este producto."}{" "}
+                Cuando marques un pedido como pagado, se descuenta solo.
+              </p>
             </fieldset>
 
             {error && <p className="aviso-error" role="alert">{error}</p>}
@@ -377,6 +458,14 @@ function ControlStock({ fila, alCambiar }: { fila: FilaProducto; alCambiar: (n: 
   const [valor, setValor] = useState(fila.stock === null ? "" : String(fila.stock));
   useEffect(() => setValor(fila.stock === null ? "" : String(fila.stock)), [fila.stock]);
 
+  if (fila.variantes?.length) {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <EtiquetaStock p={fila} />
+        <span className="text-xs text-suave">por talla y color (en Editar)</span>
+      </div>
+    );
+  }
   if (fila.stock === null) {
     return (
       <div className="flex items-center gap-2">
@@ -406,5 +495,147 @@ function ControlStock({ fila, alCambiar }: { fila: FilaProducto; alCambiar: (n: 
       </div>
       <EtiquetaStock p={fila} />
     </div>
+  );
+}
+
+function resumenVariantes(f: FilaProducto) {
+  const vs = f.variantes ?? [];
+  if (!vs.length) return "";
+  const tallas = new Set(vs.map((v) => v.talla).filter(Boolean)).size;
+  const colores = new Set(vs.map((v) => v.color).filter(Boolean)).size;
+  return ` · ${[tallas && `${tallas} tallas`, colores && `${colores} colores`].filter(Boolean).join(", ")}`;
+}
+
+// Suma del stock de las combinaciones (null si ninguna controla stock)
+function totalVariantes(b: Borrador) {
+  const valores = combinaciones(b).map((c) => (b.stockVar[c.clave] ?? "").trim()).filter((x) => x !== "");
+  return valores.length ? valores.reduce((s, x) => s + Number(x), 0) : null;
+}
+
+// Lista de etiquetas (tallas o colores) con campo para agregar
+function ListaEtiquetas({ titulo, valores, alCambiar, ejemplo }: { titulo: string; valores: string[]; alCambiar: (v: string[]) => void; ejemplo: string }) {
+  const [texto, setTexto] = useState("");
+  const agregar = () => {
+    const nuevos = texto.split(",").map((x) => x.trim().slice(0, titulo === "Tallas" ? 20 : 30)).filter(Boolean);
+    const lista = [...valores];
+    for (const n of nuevos) if (!lista.some((x) => x.toLowerCase() === n.toLowerCase())) lista.push(n);
+    alCambiar(lista);
+    setTexto("");
+  };
+  return (
+    <div className="space-y-2">
+      <p className="text-sm font-semibold">{titulo}</p>
+      {valores.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {valores.map((v) => (
+            <li key={v} className="flex items-center gap-1 rounded-full bg-white py-1 pl-3 pr-1 text-sm font-semibold ring-1 ring-linea">
+              {v}
+              <button type="button" className="grid h-6 w-6 place-items-center rounded-full text-suave hover:bg-crema hover:text-mag" aria-label={`Quitar ${v}`} onClick={() => alCambiar(valores.filter((x) => x !== v))}>×</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex gap-2">
+        <input
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              agregar();
+            }
+          }}
+          placeholder={ejemplo}
+          aria-label={`Agregar ${titulo.toLowerCase()}`}
+          className="h-10 min-w-0 flex-1 rounded-xl border border-linea bg-white px-3"
+        />
+        <button type="button" className="btn-secundario h-10 px-3 text-sm" onClick={agregar} disabled={!texto.trim()}>Agregar</button>
+      </div>
+    </div>
+  );
+}
+
+function EditorVariantes({ borrador, setBorrador }: { borrador: Borrador; setBorrador: (b: Borrador) => void }) {
+  const [abierto, setAbierto] = useState(borrador.tallas.length > 0 || borrador.colores.length > 0);
+  const [todas, setTodas] = useState("");
+  const combos = combinaciones(borrador);
+
+  if (!abierto) {
+    return (
+      <button type="button" className="w-full rounded-2xl border-2 border-dashed border-linea p-4 text-left hover:border-mag/40" onClick={() => setAbierto(true)}>
+        <span className="font-display font-extrabold">+ Tallas y colores</span>
+        <span className="block text-xs text-suave">Opcional. Para ropa o calzado: cada talla y color con su propio stock.</span>
+      </button>
+    );
+  }
+  return (
+    <fieldset className="space-y-4 rounded-2xl bg-crema p-4">
+      <legend className="sr-only">Tallas y colores</legend>
+      <div>
+        <p className="font-display font-extrabold">Tallas y colores</p>
+        <p className="text-xs text-suave">El precio es el mismo para todas. El precio por mayor se cuenta sumando tallas y colores (docena surtida).</p>
+      </div>
+
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tallas rápidas">
+        {PLANTILLAS_TALLAS.map(([nombre, lista]) => (
+          <button key={nombre} type="button" className="h-8 rounded-full border border-linea bg-white px-3 text-xs font-semibold hover:border-mag" onClick={() => setBorrador({ ...borrador, tallas: lista })}>
+            {nombre}
+          </button>
+        ))}
+      </div>
+      <ListaEtiquetas titulo="Tallas" valores={borrador.tallas} alCambiar={(tallas) => setBorrador({ ...borrador, tallas })} ejemplo="Ej.: S, M, L" />
+      <ListaEtiquetas titulo="Colores" valores={borrador.colores} alCambiar={(colores) => setBorrador({ ...borrador, colores })} ejemplo="Ej.: Negro, Blanco" />
+
+      {combos.length > 0 && (
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <p className="text-sm font-semibold">Stock de cada combinación <span className="font-normal text-suave">({combos.length})</span></p>
+            <div className="flex items-center gap-1">
+              <input
+                inputMode="numeric"
+                value={todas}
+                onChange={(e) => setTodas(e.target.value.replace(/\D/g, ""))}
+                placeholder="Ej.: 24"
+                aria-label="Unidades para todas las combinaciones"
+                className="h-9 w-20 rounded-lg border border-linea bg-white px-2 text-center"
+              />
+              <button
+                type="button"
+                className="btn-secundario h-9 px-3 text-xs"
+                disabled={todas === ""}
+                onClick={() => setBorrador({ ...borrador, stockVar: { ...borrador.stockVar, ...Object.fromEntries(combos.map((c) => [c.clave, todas])) } })}
+              >
+                Poner a todas
+              </button>
+            </div>
+          </div>
+          <ul className="max-h-72 divide-y divide-linea overflow-y-auto rounded-xl bg-white">
+            {combos.map((c) => (
+              <li key={c.clave} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="min-w-0 truncate text-sm font-semibold">{nombreVariante(c)}</span>
+                <input
+                  inputMode="numeric"
+                  value={borrador.stockVar[c.clave] ?? ""}
+                  onChange={(e) => setBorrador({ ...borrador, stockVar: { ...borrador.stockVar, [c.clave]: e.target.value.replace(/\D/g, "") } })}
+                  placeholder="Sin control"
+                  aria-label={`Stock de ${nombreVariante(c)}`}
+                  className="h-9 w-28 rounded-lg border border-linea px-2 text-center"
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button
+        type="button"
+        className="text-sm font-semibold text-mag"
+        onClick={() => {
+          setBorrador({ ...borrador, tallas: [], colores: [], stockVar: {} });
+          setAbierto(false);
+        }}
+      >
+        Quitar tallas y colores
+      </button>
+    </fieldset>
   );
 }

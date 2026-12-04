@@ -1,13 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { destinoSeguro } from "@/lib/texto";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 
 // Aquí llega el usuario después de tocar un enlace del correo (confirmar cuenta o recuperar contraseña).
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
-  const siguiente = url.searchParams.get("siguiente") ?? "/panel";
+  const siguiente = url.searchParams.get("siguiente") ?? undefined;
   // Solo rutas internas simples (letras, números, - y /), para que nadie use este enlace para mandar a otra página.
-  const destino = /^\/(?!\/)[\w\-/]*$/.test(siguiente) ? siguiente : "/panel";
+  const destino = destinoSeguro(siguiente);
 
   if (code) {
     const supabase = await crearClienteServidor();

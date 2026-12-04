@@ -15,6 +15,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 7 | `supabase/fase8.sql` | Aviso por correo al dueño cuando llega un pedido: columna `tiendas.avisar_pedidos`, trigger `pedidos_aviso` (pg_net + API de Brevo, clave en Vault `brevo_api_key`) |
 | 8 | `supabase/fase9.sql` | Comprobante de pago: columnas `pedidos.comprobante` y `comprobante_subido`, carpeta privada `comprobantes`, funciones `pedido_para_pago`, `registrar_comprobante`, `comprobante_puede_subir` y aviso por correo |
 | 9 | `supabase/fase10.sql` | Número de envío: columnas `pedidos.guia` y `guia_clave`, que el dueño puede editar |
+| 14 | `supabase/fase18.sql` | Registro de errores: tabla privada `errores`, funciones `pm_limpiar_texto`, `registrar_error`, `admin_errores`, `admin_borrar_errores`; `admin_totales` con `errores_24h` |
 | 13 | `supabase/fase17.sql` | Varias personas por tienda: tablas `miembros` e `invitaciones`, funciones `pm_tienda_de`, `pm_es_equipo`, `pm_mismo_equipo`, `pm_limite_miembros`, `crear_invitacion`, `cancelar_invitacion`, `quitar_miembro`, `salir_de_tienda`, `ver_invitacion`, `aceptar_invitacion`; reglas de productos, variantes, pedidos, comprobantes y fotos abiertas al equipo |
 | 12 | `supabase/fase15.sql` | Planes: columnas `tiendas.plan`, `plan_hasta`, `plan_solicitado`, funciones `pm_plan_de`, `pm_limite_productos`, `pedir_plan_pro`, `admin_cambiar_plan`, trigger `productos_limites_plan`; amplía `admin_tiendas`, `admin_totales` y `tiendas_proteger_pausa` |
 | 11 | `supabase/fase14.sql` | Panel de administrador: tabla privada `admins`, columnas `tiendas.pausada`, `pausada_motivo`, `pausada_en`, funciones `pm_es_admin`, `admin_tiendas`, `admin_totales`, `admin_pausar_tienda` y triggers `tiendas_pausa` y `pedidos_tienda_activa` |
@@ -169,6 +170,14 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 - `aceptar_invitacion(código)`: exige sesión con **el mismo correo** invitado, que no tenga tienda y que haya cupo. Borra la invitación al usarla.
 - `cancelar_invitacion(id)`, `quitar_miembro(usuario)` (dueño) y `salir_de_tienda()` (ayudante).
 - Fotos: cada uno sube a su carpeta; se pueden borrar las fotos de cualquiera del mismo equipo (`pm_mismo_equipo`), para cambiar la foto de un producto.
+
+### Registro de errores (fase 18)
+- `errores` (privada, sin permisos para la app): origen (`navegador` o `servidor`), mensaje, ruta, detalle, navegador, usuario, `veces`, `primero`, `ultimo`.
+- `registrar_error(...)`: lo puede llamar cualquiera (también visitantes). Borra correos y números de 7+ dígitos (`pm_limpiar_texto`), quita lo que va después de `?` en la ruta, junta el mismo error de las últimas 24 h sumando `veces`, guarda como máximo 60 por minuto y borra los de más de 30 días.
+- `admin_errores()` y `admin_borrar_errores(id)`: solo administradores.
+
+### Pruebas
+`supabase/pruebas.sql` revisa precios, límites y permisos como visitante, dueño, ayudante y otra persona, y deshace todo al final. Resultado esperado: `PRUEBAS OK (N)`.
 
 ## Consultas útiles
 

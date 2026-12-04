@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { diaClave, hace, numero, solesCorto } from "@/lib/formato";
@@ -22,6 +23,7 @@ export type Totales = {
   pedidos_hoy: number;
   pedidos_30d: number;
   ventas_30d: number;
+  errores_24h?: number;
 };
 
 export type TiendaAdmin = {
@@ -191,6 +193,16 @@ export default function ListaTiendas({ totales, tiendas }: { totales: Totales; t
           </div>
         ))}
       </section>
+
+      <Link href="/admin/errores" className={`tarjeta flex items-center justify-between gap-3 hover:border-mag ${totales.errores_24h ? "border-red-300 bg-red-50" : ""}`}>
+        <div>
+          <p className="font-semibold">Errores de la aplicación</p>
+          <p className="text-sm text-suave">
+            {totales.errores_24h ? `${numero(totales.errores_24h)} en las últimas 24 horas` : "Ninguno en las últimas 24 horas"}
+          </p>
+        </div>
+        <span className="text-sm font-semibold text-mag">Ver errores →</span>
+      </Link>
 
       <div className="tarjeta space-y-3">
         <div className="flex flex-wrap gap-2">

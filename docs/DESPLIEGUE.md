@@ -34,7 +34,7 @@ En local van en `.env.local` (copia de `.env.example`, ignorado por Git).
    npx vercel env add NEXT_PUBLIC_SUPABASE_ANON_KEY
    npx vercel deploy --prod
    ```
-2. Si conectas el repositorio de GitHub a Vercel, cada `git push` a la rama principal publica automáticamente.
+2. Si conectas el repositorio de GitHub a Vercel, cada `git push` a la rama principal publica automáticamente (ver §9).
 
 ## 4. Verificación después de publicar
 - `/` y `/<slug>` responden 200.
@@ -86,3 +86,23 @@ El correo de Supabase por defecto **solo llega a miembros del equipo** y tiene u
 2. En Brevo → **SMTP y API → Claves API → Generar**: nombre `pedidomayor-avisos`, *Sin vencimiento*, acceso **Restringido** con solo **Emails transaccionales: Todos**. (Caduca si pasan 90 días sin pedidos.)
 3. En Supabase → **Integrations → Vault → Add new secret**: nombre `brevo_api_key`, valor = la clave.
 4. Si la clave se cambia o caduca, se edita el secreto en Vault; no hay que tocar el código.
+
+## 9. Publicar solo con cada cambio en GitHub (gratis)
+**Estado: pendiente. Lo conecta la dueña de la cuenta, porque hay que dar permiso a Vercel en GitHub.**
+1. Entra a https://vercel.com con tu cuenta → proyecto **pedidomayor** → **Settings → Git**.
+2. Toca **Connect Git Repository** → **GitHub**. Si GitHub pide instalar **Vercel**, elige **Only select repositories** → `Fochis/pedidomayor` → **Install**.
+3. Deja **Production Branch** en `main`. Las variables de Supabase ya están guardadas en Vercel; no hay que repetirlas.
+4. Desde ahí, cada `git push` a `main` publica solo, y cada rama o pull request tiene su propia vista previa.
+- En el plan Hobby con repositorio privado, Vercel solo publica commits cuyo autor es la dueña de la cuenta: este repositorio ya usa ese correo como identidad de Git.
+- Si algo falla, `npx vercel deploy --prod` sigue funcionando como antes.
+
+## 10. Pruebas automáticas
+- `npm test`: pruebas de la app (Vitest, carpeta `pruebas/`): precios por mayor y escalas, carrito, mensaje de WhatsApp, datos del cliente, contraseñas, planes, clientes, colores, enlaces y errores.
+- `npm run revisar`: lint + tipos + pruebas (lo mismo que revisa GitHub).
+- `supabase/pruebas.sql`: permisos de la base de datos (visitante, dueño, ayudante, otra persona). Se corre en el SQL Editor y **no guarda nada**; debe decir `PRUEBAS OK (N)`.
+- GitHub corre todo en cada push (`.github/workflows/pruebas.yml`); la prueba de la base de datos usa el mismo secreto `SUPABASE_DB_URL` del respaldo.
+
+## 11. Registro de errores (sin servicios externos)
+- `supabase/fase18.sql` crea la tabla privada `errores`. La app guarda ahí los errores del navegador (`VigilarErrores`, `error.tsx`, `global-error.tsx`) y del servidor (`src/instrumentation.ts`).
+- El administrador los ve en **/admin/errores** (y el número de las últimas 24 h en /admin).
+- Elegimos esto en lugar de Sentry para no abrir otra cuenta ni enviar datos a terceros.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Logo from "@/components/Logo";
 import FormularioEntrar from "./FormularioEntrar";
+import { destinoSeguro } from "@/lib/texto";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Entrar · PedidoMayor" };
@@ -9,7 +10,6 @@ export const metadata: Metadata = { title: "Entrar · PedidoMayor" };
 type Props = { searchParams: Promise<{ confirmado?: string; siguiente?: string }> };
 
 // Solo rutas internas (evita redirigir a otra página web)
-const destinoSeguro = (s?: string) => (s && /^\/(?!\/)[\w\-/]*$/.test(s) ? s : "/panel");
 
 const VENTAJAS = [
   "Precio por mayor que se aplica solo",

@@ -1,17 +1,7 @@
 import { obtenerTienda } from "@/lib/obtenerTienda";
+import { nombreCorto } from "@/lib/texto";
 
 // App instalable del catálogo de cada tienda (para sus clientes): abre directo su catálogo.
-// Nombre corto para debajo del ícono: palabras completas hasta 15 letras
-function nombreCorto(nombre: string) {
-  if (nombre.length <= 15) return nombre;
-  let corto = "";
-  for (const p of nombre.split(/\s+/)) {
-    if ((corto ? corto.length + 1 : 0) + p.length > 15) break;
-    corto = corto ? `${corto} ${p}` : p;
-  }
-  return corto || nombre.slice(0, 15);
-}
-
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const tienda = await obtenerTienda(slug);

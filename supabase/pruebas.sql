@@ -1,0 +1,138 @@
+-- PedidoMayor · Pruebas de la base de datos
+-- Se pueden correr cuando quieras (en el SQL Editor o con psql): NO guardan nada.
+-- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
+-- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
+-- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 18.
+
+do $$
+declare
+  t uuid; o uuid; tp int; h uuid; x uuid; he text; cod text; m int; n int; b boolean; e text;
+  ok int := 0; fallas text := '';
+  esc jsonb := '[{"desde":100,"precio":10},{"desde":50,"precio":11}]';
+begin
+  select id, dueno into t, o from public.tiendas where slug = 'textil';
+  if t is null then raise exception 'PRUEBAS FALLARON: no existe la tienda textil'; end if;
+  select u.id, u.email into h, he from auth.users u
+    where not exists (select 1 from public.tiendas where dueno = u.id)
+      and not exists (select 1 from public.miembros where usuario = u.id)
+      and not exists (select 1 from public.admins where usuario = u.id) limit 1;
+  select id into x from auth.users where id <> o and id is distinct from h limit 1;
+  select count(*) into m from public.productos where tienda_id = t and activo;
+  select count(*) into tp from public.pedidos where tienda_id = t;
+
+  -- ===== Precios (fase 13) =====
+  if public.pm_precio(18, 12, 12, esc, 11) = 18 then ok := ok + 1; else fallas := fallas || E'\n- precio por menor'; end if;
+  if public.pm_precio(18, 12, 12, esc, 12) = 12 then ok := ok + 1; else fallas := fallas || E'\n- precio por mayor'; end if;
+  if public.pm_precio(18, 12, 12, esc, 50) = 11 then ok := ok + 1; else fallas := fallas || E'\n- escala 50'; end if;
+  if public.pm_precio(18, 12, 12, esc, 250) = 10 then ok := ok + 1; else fallas := fallas || E'\n- escala 100'; end if;
+  if not public.pm_escalas_validas('[{"desde":50,"precio":13}]', 12, 12) then ok := ok + 1; else fallas := fallas || E'\n- escala más cara aceptada'; end if;
+  if not public.pm_escalas_validas('[{"desde":10,"precio":11}]', 12, 12) then ok := ok + 1; else fallas := fallas || E'\n- escala con menos unidades aceptada'; end if;
+
+  -- ===== Planes (fase 15) y equipo (fase 17) =====
+  if public.pm_limite_productos('gratis') = 30 and public.pm_limite_productos('pro') = 2000 then ok := ok + 1; else fallas := fallas || E'\n- límites de productos'; end if;
+  if public.pm_limite_miembros('gratis') = 1 and public.pm_limite_miembros('pro') = 5 then ok := ok + 1; else fallas := fallas || E'\n- límites de ayudantes'; end if;
+
+  -- ===== Visitante (anon) =====
+  perform set_config('request.jwt.claims', '', true);
+  execute 'set local role anon';
+  select count(*) into n from public.productos where tienda_id = t;
+  if n = m then ok := ok + 1; else fallas := fallas || E'\n- visitante ve ' || n || ' productos (debía ' || m || ')'; end if;
+  begin select count(*) into n from public.pedidos; exception when others then n := 0; end;
+  if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- visitante ve pedidos'; end if;
+  begin select count(*) into n from public.perfiles; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' or n = 0 then ok := ok + 1; else fallas := fallas || E'\n- visitante ve perfiles'; end if;
+  begin select count(*) into n from public.admins; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante lee admins'; end if;
+  begin perform public.admin_tiendas(); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante usa admin_tiendas'; end if;
+  begin update public.tiendas set nombre = nombre where id = t; get diagnostics n = row_count; e := n::text; exception when others then e := '0'; end;
+  if e = '0' then ok := ok + 1; else fallas := fallas || E'\n- visitante edita tienda'; end if;
+  -- Registro de errores (fase 18): el visitante puede reportar pero no leer
+  perform public.registrar_error('navegador', 'PRUEBA ana@gmail.com 987654321', '/prueba?x=1', null, null);
+  begin select count(*) into n from public.errores; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'
+- visitante lee errores'; end if;
+  begin perform public.admin_errores(); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'
+- visitante usa admin_errores'; end if;
+  execute 'reset role';
+  if exists (select 1 from public.errores where mensaje = 'PRUEBA [correo] [número]' and ruta = '/prueba') then ok := ok + 1;
+  else fallas := fallas || E'
+- error no guardado o sin limpiar datos'; end if;
+
+  -- ===== Dueño =====
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin update public.tiendas set plan = 'gratis' where id = t; e := 'pasó'; exception when others then e := sqlerrm; end;
+  if e like '%solo el administrador%' then ok := ok + 1; else fallas := fallas || E'\n- dueño cambia su plan: ' || e; end if;
+  begin update public.tiendas set pausada = true where id = t; e := 'pasó'; exception when others then e := sqlerrm; end;
+  if e like '%solo el administrador%' then ok := ok + 1; else fallas := fallas || E'\n- dueño pausa su tienda: ' || e; end if;
+  update public.tiendas set nombre = nombre where id = t; get diagnostics n = row_count;
+  if n = 1 then ok := ok + 1; else fallas := fallas || E'\n- dueño no puede editar su tienda'; end if;
+  execute 'reset role';
+
+  -- ===== Equipo (fase 17) =====
+  if h is null then
+    raise notice 'Sin usuario libre: se omiten las pruebas de equipo';
+  else
+    -- otro usuario (sin tienda) no es admin ni ve pedidos ajenos
+    perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    if not public.pm_es_admin() then ok := ok + 1; else fallas := fallas || E'\n- usuario común es admin'; end if;
+    select count(*) into n from public.pedidos where tienda_id = t;
+    if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- usuario ajeno ve pedidos'; end if;
+    execute 'reset role';
+
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    cod := public.crear_invitacion(he);
+    if char_length(cod) = 64 then ok := ok + 1; else fallas := fallas || E'\n- código de invitación'; end if;
+    execute 'reset role';
+
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    select vigente into b from public.ver_invitacion(cod);
+    if b then ok := ok + 1; else fallas := fallas || E'\n- invitación no vigente'; end if;
+    begin perform public.aceptar_invitacion(cod); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante acepta invitación'; end if;
+    execute 'reset role';
+
+    if x is not null then
+      perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true);
+      execute 'set local role authenticated';
+      begin perform public.aceptar_invitacion(cod); e := 'pasó'; exception when others then e := sqlerrm; end;
+      if e = 'otro correo' then ok := ok + 1; else fallas := fallas || E'\n- otra persona acepta: ' || e; end if;
+      execute 'reset role';
+    end if;
+
+    perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    perform public.aceptar_invitacion(cod);
+    select count(*) into n from public.pedidos where tienda_id = t;
+    if n = tp then ok := ok + 1; else fallas := fallas || E'\n- ayudante no ve pedidos'; end if;
+    update public.productos set nombre = nombre where id = (select id from public.productos where tienda_id = t limit 1); get diagnostics n = row_count;
+    if n = 1 then ok := ok + 1; else fallas := fallas || E'\n- ayudante no edita productos'; end if;
+    update public.tiendas set nombre = nombre where id = t; get diagnostics n = row_count;
+    if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- ayudante edita la tienda'; end if;
+    begin insert into public.tiendas (dueno, slug, nombre) values (h, 'prueba-zz', 'x'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- ayudante crea otra tienda'; end if;
+    begin perform public.crear_invitacion('a@b.co'); e := 'pasó'; exception when others then e := sqlerrm; end;
+    if e like 'solo el due%' then ok := ok + 1; else fallas := fallas || E'\n- ayudante invita: ' || e; end if;
+    if public.pm_mismo_equipo(o::text) then ok := ok + 1; else fallas := fallas || E'\n- mismo equipo'; end if;
+    execute 'reset role';
+
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    perform public.quitar_miembro(h);
+    execute 'reset role';
+    perform set_config('request.jwt.claims', json_build_object('sub', h, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    select count(*) into n from public.pedidos where tienda_id = t;
+    if n = 0 then ok := ok + 1; else fallas := fallas || E'\n- ayudante quitado sigue viendo pedidos'; end if;
+    execute 'reset role';
+  end if;
+
+  if fallas <> '' then raise exception 'PRUEBAS FALLARON (% bien):%', ok, fallas; end if;
+  raise exception 'PRUEBAS OK (%)', ok;
+end $$;

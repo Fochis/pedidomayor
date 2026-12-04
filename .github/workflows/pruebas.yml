@@ -1,0 +1,55 @@
+# Pruebas automáticas: corren solas en cada cambio que se sube a GitHub.
+# 1) Código: revisión (lint), tipos (TypeScript) y pruebas de la app (Vitest).
+# 2) Base de datos: supabase/pruebas.sql con el secreto SUPABASE_DB_URL (el mismo del respaldo).
+#    No guarda nada: todo se deshace al final.
+# Si algo falla, GitHub avisa con una ✗ roja en el cambio.
+name: Pruebas
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  codigo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Revisión del código
+        run: npx next lint
+      - name: Tipos
+        run: npx tsc --noEmit
+      - name: Pruebas de la app
+        run: npx vitest run
+
+  base-de-datos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Correr supabase/pruebas.sql
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::notice::Falta el secreto SUPABASE_DB_URL; se omiten las pruebas de la base de datos."
+            exit 0
+          fi
+          psql "$DB_URL" -q -v ON_ERROR_STOP=1 -f supabase/pruebas.sql > salida.txt 2>&1 || true
+          # La prueba siempre termina con un error a propósito (para deshacer todo); aquí se lee el mensaje.
+          grep -o "PRUEBAS.*" salida.txt || cat salida.txt
+          grep -q "PRUEBAS OK" salida.txt

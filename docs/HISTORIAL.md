@@ -99,13 +99,21 @@
 - Límite: 1 ayudante en Gratis, 5 en Pro. Página `/unirse/<código>` y "Dejar de ayudar" en Mi cuenta.
 - Reglas de la base de datos abiertas al equipo (`pm_es_equipo`) y probadas como dueño, ayudante, otra persona y visitante.
 
+## Fase 18 — Pruebas automáticas y registro de errores
+- 25 pruebas de la app con Vitest (precios y escalas, carrito, WhatsApp, datos del cliente, contraseñas, planes, clientes, colores, enlaces, errores).
+- `supabase/pruebas.sql`: 33 comprobaciones de permisos en la base de datos que se deshacen solas.
+- GitHub corre lint, tipos y ambas pruebas en cada cambio.
+- Registro propio de errores (en vez de Sentry, sin otra cuenta): navegador y servidor, sin datos personales, visible en `/admin/errores`. Pantalla "Algo salió mal" con botón para reintentar.
+- Publicación automática desde GitHub preparada (falta que la dueña conecte el repositorio en Vercel, ver DESPLIEGUE §9).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).
 - [x] Agregar el secreto `SUPABASE_DB_URL` para las copias semanales (primera copia OK el 3/12/2026).
 - [x] Correo de contacto en `src/lib/legal.ts`.
 - [ ] Revisión legal de los textos de términos y privacidad.
-- [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.
+- [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push (pasos en DESPLIEGUE §9).
+- [x] Pruebas automáticas y registro de errores (fase 18).
 - [x] Exportar pedidos a Excel (fase 12).
 - [x] Notificación al dueño cuando llega un pedido nuevo (fase 8).
 - [ ] Verificación en dos pasos (MFA) para los dueños.

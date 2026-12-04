@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import Link from "next/link";
-import Logo from "@/components/Logo";
+import CabeceraAdmin from "./Cabecera";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import ListaTiendas, { type TiendaAdmin, type Totales } from "./ListaTiendas";
 
@@ -24,20 +23,7 @@ export default async function PaginaAdmin() {
 
   return (
     <main className="min-h-dvh bg-crema pb-16">
-      <header className="bg-ink text-white">
-        <div className="contenedor flex h-16 items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Logo claro href="/admin" />
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-xs font-semibold">Administración</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <Link href="/panel" className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold hover:bg-white/10">Mi panel</Link>
-            <form action="/salir" method="post">
-              <button className="rounded-lg border border-white/30 px-3 py-2 text-sm font-semibold hover:bg-white/10">Salir</button>
-            </form>
-          </div>
-        </div>
-      </header>
+      <CabeceraAdmin />
       {error || !totales ? (
         <p className="contenedor py-10 text-center text-suave">No se pudieron cargar los datos. Recarga la página.</p>
       ) : (

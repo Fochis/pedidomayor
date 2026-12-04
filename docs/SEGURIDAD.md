@@ -77,6 +77,14 @@ Definidas en `next.config.ts`:
 - El dueño quita a un ayudante cuando quiera y pierde el acceso al instante.
 - Probado en la base de datos (dentro de una transacción que se deshizo): invitar, aceptar con otro correo (rechazado), acceso antes y después, intentos de editar la tienda, crear otra tienda o invitar (rechazados), quitar y catálogo público intacto.
 
+## Registro de errores (fase 18)
+- Los errores se guardan en nuestra propia base de datos, no en un servicio externo.
+- Antes de guardarlos se borran correos y números largos (DNI, celular), y de la dirección de la página se quita todo lo que va después de `?`. Se borran solos a los 30 días.
+- Cualquiera puede reportar un error, pero solo el administrador puede leerlos. Hay un límite de 60 por minuto para que nadie llene la tabla.
+
+## Pruebas de permisos
+- `supabase/pruebas.sql` comprueba en cada cambio (GitHub Actions) que un visitante no lee pedidos, perfiles, administradores ni errores; que el dueño no cambia su plan ni pausa su tienda; y los límites del ayudante. No guarda nada.
+
 ## App instalable (fase 16)
 - El service worker (`public/sw.js`) solo guarda la página “Sin conexión” y un ícono. No guarda pedidos, el panel ni datos de clientes: todo lo demás va directo a la red.
 

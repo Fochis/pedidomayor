@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Archivo, Figtree } from "next/font/google";
 import "./globals.css";
 import RegistrarSW from "@/components/RegistrarSW";
+import VigilarErrores from "@/components/VigilarErrores";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["800"] });
 const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
@@ -22,6 +23,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className={`${archivo.variable} ${figtree.variable} antialiased`}>
         {children}
         <RegistrarSW />
+        <VigilarErrores />
       </body>
     </html>
   );

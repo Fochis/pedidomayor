@@ -11,13 +11,11 @@ export const obtenerMiTienda = cache(async () => {
   const supabase = await crearClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/entrar");
-  const { data: propia } = await supabase.from("tiendas").select("*").eq("dueno", user.id).maybeSingle<FilaTienda>();
-  if (propia) return { supabase, user, tienda: propia as FilaTienda | null, rol: "dueno" as Rol };
-  const { data: miembro } = await supabase.from("miembros").select("tienda_id").eq("usuario", user.id).maybeSingle<{ tienda_id: string }>();
-  if (miembro) {
-    const { data: ajena } = await supabase.from("tiendas").select("*").eq("id", miembro.tienda_id).maybeSingle<FilaTienda>();
-    if (ajena) return { supabase, user, tienda: ajena as FilaTienda | null, rol: "ayudante" as Rol };
-  }
+  // mi_tienda() devuelve la fila completa solo de la tienda propia o de la que me invitó
+  // (los datos internos de las tiendas ya no se pueden leer directo de la tabla)
+  const { data } = await supabase.rpc("mi_tienda");
+  const mia = data as { rol: Rol; tienda: FilaTienda } | null;
+  if (mia?.tienda) return { supabase, user, tienda: mia.tienda as FilaTienda | null, rol: mia.rol };
   return { supabase, user, tienda: null as FilaTienda | null, rol: "dueno" as Rol };
 });
 

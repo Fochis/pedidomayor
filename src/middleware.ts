@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { opcionesCookies } from "@/lib/supabase/cliente";
 
 // Mantiene viva la sesión del negocio en cada visita.
 export async function middleware(request: NextRequest) {
@@ -8,6 +9,7 @@ export async function middleware(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: opcionesCookies,
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (lista) => {

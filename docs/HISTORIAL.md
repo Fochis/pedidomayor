@@ -150,6 +150,14 @@
 - Cierre de sesión tras 12 h sin uso en el panel y en la administración.
 - `supabase/pruebas.sql`: 55 comprobaciones; pruebas de la app: 37.
 
+## Fase 26 — Arreglos de la auditoría de seguridad
+- Los datos internos de las tiendas (dueño, plan, motivo de pausa, avisos) ya no los puede leer cualquiera; el panel los recibe con `mi_tienda()`.
+- Regla CSP: la página solo carga código propio, datos y fotos de Supabase y el mapa de OpenStreetMap.
+- Cookies de sesión solo por https en producción.
+- Límites al ver un pedido para pagar (contra quien prueba códigos) y al subir comprobantes.
+- Limpieza del asesor de Supabase: `search_path` fijo y permisos sobrantes quitados.
+- `supabase/pruebas.sql`: 64 comprobaciones.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

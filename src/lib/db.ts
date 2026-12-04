@@ -33,6 +33,11 @@ export type FilaTienda = {
   plan_solicitado?: string | null;
 };
 
+// Columnas de tiendas que puede leer cualquiera (fase 26). Las demás (dueño, plan, motivo de pausa,
+// avisos) solo las ven el dueño y su equipo con la función mi_tienda().
+export const COLUMNAS_PUBLICAS_TIENDA =
+  "id, slug, nombre, descripcion, whatsapp, pagos, agencias, creado, ciudad, direccion, horario, ruc, logo_url, color_principal, color_acento, color_fondo, estilo_cabecera, pausada, horario_semana, tipo_local, referencia, ubicacion_lat, ubicacion_lng";
+
 // Sucursales de una tienda física (fase 23)
 export type FilaSucursal = {
   id: string;

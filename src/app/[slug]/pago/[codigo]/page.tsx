@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { limiteMemoria } from "@/lib/api";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { obtenerTienda } from "@/lib/obtenerTienda";
@@ -18,7 +20,11 @@ export default async function PaginaPago({ params }: Props) {
   if (!tienda) notFound();
 
   let pedido: PedidoPago | null = null;
-  if (!tienda.demo && /^[A-Za-z0-9]{6,10}$/.test(codigo)) {
+  // Límite por conexión: quien prueba códigos al azar se queda sin respuesta un rato
+  // (la base además pausa la tienda una hora tras 100 códigos equivocados)
+  const h = await headers();
+  const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sin-ip";
+  if (!tienda.demo && /^[A-Za-z0-9]{6,10}$/.test(codigo) && limiteMemoria(`pago:${ip}`, 30, 10 * 60_000)) {
     const supabase = await crearClienteServidor();
     const { data } = await supabase.rpc("pedido_para_pago", { p_slug: slug, p_codigo: codigo });
     pedido = (data as PedidoPago[] | null)?.[0] ?? null;

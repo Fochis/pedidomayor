@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { buscarTienda, type Tienda } from "./tiendas";
-import { aTienda, type FilaProducto, type FilaSucursal, type FilaTienda } from "./db";
+import { aTienda, COLUMNAS_PUBLICAS_TIENDA, type FilaProducto, type FilaSucursal, type FilaTienda } from "./db";
 import { crearClientePublico } from "./supabase/publico";
 import { fotoPorCdn } from "./fotosCdn";
 
@@ -15,7 +15,7 @@ export const obtenerTienda = cache(async (slug: string) => {
   const demo = buscarTienda(slug);
   if (demo) return demo;
   const supabase = crearClientePublico();
-  const { data: tienda } = await supabase.from("tiendas").select("*").eq("slug", slug).maybeSingle<FilaTienda>();
+  const { data: tienda } = await supabase.from("tiendas").select(COLUMNAS_PUBLICAS_TIENDA).eq("slug", slug).maybeSingle<FilaTienda>();
   if (!tienda) return undefined;
   const [{ data: productos }, { data: sucursales }] = await Promise.all([
     supabase.from("productos").select("*, variantes(*)").eq("tienda_id", tienda.id).eq("activo", true).order("creado").returns<FilaProducto[]>(),

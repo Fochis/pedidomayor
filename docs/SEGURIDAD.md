@@ -147,6 +147,14 @@ Además de los formularios, la base rechaza: logo o foto que no sea de nuestro b
 - Las cookies de sesión de Supabase se pueden leer desde JavaScript (así funciona `@supabase/ssr`): un XSS podría robarlas. React escapa todo el texto y no usamos `dangerouslySetInnerHTML`.
 - Activado (4/12/2026) en Supabase → Authentication → Email: **Secure password change**: para cambiar la contraseña la sesión debe tener menos de 24 h; si no, Supabase pide confirmar por correo. Nuestra pantalla "Cambiar contraseña" pide la contraseña actual y vuelve a entrar antes de cambiarla, así que sigue funcionando igual; el enlace de "¿Olvidaste tu contraseña?" crea una sesión nueva, también funciona.
 
+## Arreglos de la auditoría (fase 26)
+- **Datos internos de las tiendas:** cualquiera podía leer el id del dueño, el plan, si pidió Pro y el motivo de pausa. Ahora `anon` y `authenticated` solo tienen permiso en las columnas públicas; el panel usa `mi_tienda()` (dueño o ayudante). Si se agrega una columna pública a `tiendas`, hay que darle permiso de lectura (ver `fase26.sql`).
+- **CSP** (`next.config.ts`): `default-src 'self'`; scripts solo propios (`'unsafe-inline'` lo necesita Next.js); imágenes propias y de `*.supabase.co`; conexiones a Supabase; iframes solo de OpenStreetMap; `frame-ancestors 'none'`, `object-src 'none'`.
+- **Cookies** de sesión con `Secure` en producción (`opcionesCookies` en `src/lib/supabase/cliente.ts`), además de `SameSite=Lax`.
+- **Ver pedido para pagar:** 30 intentos cada 10 min por conexión en la página y, en la base, pausa de 1 hora para esa tienda tras 100 códigos equivocados.
+- **Subir comprobante:** 20 por hora por conexión.
+- `search_path` fijo en `pm_horario_valido`, `pm_html`, `pm_limite_miembros`, `pm_limite_productos`, `pm_limpiar_texto`; quitados TRUNCATE/TRIGGER/REFERENCES a `anon` y `authenticated`.
+
 ## Pendiente antes del lanzamiento real
 
 - Opcional: verificación en dos pasos (MFA) para los dueños.

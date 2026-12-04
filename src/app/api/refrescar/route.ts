@@ -25,15 +25,8 @@ export async function POST(req: NextRequest) {
     if (esAdmin) slug = pedido.slug;
   }
   if (!slug) {
-    const { data: propia } = await supabase.from("tiendas").select("slug").eq("dueno", user.id).maybeSingle();
-    slug = propia?.slug ?? null;
-  }
-  if (!slug) {
-    const { data: miembro } = await supabase.from("miembros").select("tienda_id").eq("usuario", user.id).maybeSingle();
-    if (miembro) {
-      const { data: t } = await supabase.from("tiendas").select("slug").eq("id", miembro.tienda_id).maybeSingle();
-      slug = t?.slug ?? null;
-    }
+    const { data } = await supabase.rpc("mi_tienda");
+    slug = (data as { tienda?: { slug?: string } } | null)?.tienda?.slug ?? null;
   }
   if (!slug) return NextResponse.json({ error: "No tienes tienda." }, { status: 404 });
 

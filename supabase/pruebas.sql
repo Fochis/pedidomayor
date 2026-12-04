@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 25.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 26.
 
 do $$
 declare
@@ -204,6 +204,44 @@ begin
   if (select file_size_limit from storage.buckets where id = 'fotos') <= 2097152
      and (select allowed_mime_types from storage.buckets where id = 'fotos') <@ array['image/jpeg','image/png','image/webp'] then ok := ok + 1;
   else fallas := fallas || E'\n- fotos acepta cualquier archivo'; end if;
+
+  -- ===== Auditoría (fase 26): datos internos de tiendas, límites de pago =====
+  perform set_config('request.jwt.claims', '', true);
+  execute 'set local role anon';
+  begin perform dueno from public.tiendas where id = t; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante ve el dueño de la tienda'; end if;
+  begin perform pausada_motivo, plan from public.tiendas where id = t; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante ve plan o motivo de pausa'; end if;
+  begin select count(*) into n from public.tiendas where slug = 'textil' and nombre is not null; e := n::text; exception when others then e := 'bloqueado'; end;
+  if e = '1' then ok := ok + 1; else fallas := fallas || E'\n- el catálogo ya no ve los datos públicos: ' || e; end if;
+  begin perform public.mi_tienda(); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante usa mi_tienda'; end if;
+  execute 'reset role';
+  if x is not null and not exists (select 1 from public.tiendas where dueno = x) and not exists (select 1 from public.miembros where usuario = x and tienda_id = t) then
+    perform set_config('request.jwt.claims', json_build_object('sub', x, 'role', 'authenticated')::text, true);
+    execute 'set local role authenticated';
+    begin perform plan_solicitado from public.tiendas where id = t; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+    if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- otra cuenta ve datos internos de la tienda'; end if;
+    execute 'reset role';
+  else ok := ok + 1;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  if public.mi_tienda()->>'rol' = 'dueno' and (public.mi_tienda()->'tienda'->>'id')::uuid = t
+     and public.mi_tienda()->'tienda' ? 'plan' then ok := ok + 1; else fallas := fallas || E'\n- mi_tienda no da la tienda del dueño'; end if;
+  update public.tiendas set nombre = nombre where id = t; get diagnostics n = row_count;
+  if n = 1 then ok := ok + 1; else fallas := fallas || E'\n- el dueño ya no puede editar su tienda'; end if;
+  execute 'reset role';
+  insert into public.limites (accion, clave) select 'pago:fallo', 't:textil' from generate_series(1, 100);
+  perform set_config('request.jwt.claims', '', true);
+  execute 'set local role anon';
+  begin perform public.pedido_para_pago('textil', 'ZZZZZZ'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- ver pedido sin límite de intentos'; end if;
+  execute 'reset role';
+  if not has_table_privilege('authenticated', 'public.tiendas', 'truncate')
+     and not has_table_privilege('anon', 'public.productos', 'trigger')
+     and position('pm_exigir_limite' in pg_get_functiondef('public.registrar_comprobante'::regproc)) > 0 then ok := ok + 1;
+  else fallas := fallas || E'\n- permisos sobrantes o comprobante sin límite'; end if;
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====
   perform set_config('request.jwt.claims', '', true);

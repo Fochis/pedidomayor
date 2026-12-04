@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { TEMA_BASE, variablesTema } from "@/lib/tema";
 import ProductoImagen from "./ProductoImagen";
 import { CIUDADES, type Tienda } from "@/lib/tiendas";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
@@ -23,6 +24,7 @@ function iniciales(nombre: string) {
 
 export default function Catalogo({ tienda }: { tienda: Tienda }) {
   const claveCarrito = `carrito:${tienda.slug}`;
+  const tema = tienda.tema ?? TEMA_BASE;
   const [carrito, setCarrito] = useState<Carrito>({});
   const [busqueda, setBusqueda] = useState("");
   const [categoria, setCategoria] = useState("Todos");
@@ -117,9 +119,9 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
   );
 
   return (
-    <div className="min-h-dvh bg-crema">
+    <div className="min-h-dvh bg-crema" style={variablesTema(tema)}>
       {/* Cabecera de la tienda */}
-      <header className="relative overflow-hidden bg-mag text-white">
+      <header className={`relative overflow-hidden text-white ${tema.cabecera === "degradado" ? "bg-gradient-to-br from-mag to-mag-oscuro" : "bg-mag"}`}>
         <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10" aria-hidden="true" />
         <div className="pointer-events-none absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-corn/20" aria-hidden="true" />
         <div className="contenedor relative py-6 sm:py-10">

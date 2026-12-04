@@ -23,6 +23,7 @@ Navegador ──► Next.js (Vercel) ──► Supabase
 | `/panel` | Con sesión | Resumen (dashboard). Si el usuario no tiene tienda, muestra el formulario para crearla |
 | `/panel/pedidos` | Con sesión | Lista y estados de pedidos |
 | `/panel/productos` | Con sesión | Productos y stock |
+| `/panel/diseno` | Con sesión | Colores del catálogo (plantillas por rubro y colores a mano) |
 | `/panel/perfil` | Con sesión | Datos del negocio y de la cuenta |
 
 `src/middleware.ts` refresca la sesión de Supabase en `/panel/*`, `/entrar`, `/auth/*`, `/salir` y `/nueva-clave`.
@@ -42,6 +43,7 @@ src/
 │     ├─ page.tsx + VistaResumen.tsx       Resumen (indicadores, gráfico, alertas)
 │     ├─ pedidos/ListaPedidos.tsx          gestión de pedidos
 │     ├─ productos/GestionProductos.tsx    productos, fotos y stock
+│     ├─ diseno/EditorDiseno.tsx           colores del catálogo con vista previa
 │     ├─ perfil/FormularioPerfil.tsx       perfil del negocio y cuenta
 │     ├─ etiquetas.tsx          etiquetas de estado y de stock (servidor y cliente)
 │     ├─ TarjetaLink.tsx        copiar/compartir el link del catálogo
@@ -49,7 +51,8 @@ src/
 ├─ components/
 │  ├─ Catalogo.tsx              catálogo, carrito, formulario de envío, envío a WhatsApp
 │  ├─ ProductoImagen.tsx        foto o ilustración del producto
-│  ├─ CambiarClave.tsx          formulario de contraseña nueva
+│  ├─ CambiarClave.tsx          cambiar contraseña (pide la actual en el panel)
+│  ├─ CampoClave.tsx            campo de contraseña: ver/ocultar, Bloq Mayús, medidor
 │  └─ Logo.tsx
 ├─ lib/
 │  ├─ supabase/cliente.ts       cliente de Supabase para el navegador
@@ -60,7 +63,9 @@ src/
 │  ├─ pedido.ts                 cálculo de precios, validación del cliente, mensaje de WhatsApp
 │  ├─ tiendas.ts                tipos del catálogo, tienda demo y lista de ciudades
 │  ├─ fotos.ts                  compresión de fotos (máx. 1000 px JPEG) y rutas en Storage
-│  └─ formato.ts                fechas (zona America/Lima), números y soles
+│  ├─ formato.ts                fechas (zona America/Lima), números y soles
+│  ├─ tema.ts                   colores por rubro, contraste (WCAG) y variables CSS
+│  └─ seguridad.ts              reglas de contraseña y límite de intentos
 └─ middleware.ts
 ```
 
@@ -83,4 +88,6 @@ src/
 - **DNI del cliente:** solo viaja en el mensaje de WhatsApp; no se guarda en la base de datos ni en el navegador.
 - **Fotos livianas:** se comprimen en el navegador antes de subirlas para que el catálogo cargue rápido con datos móviles.
 - **Diseño adaptable:** pensado primero para celular; en computadora usa todo el ancho (hasta 1920 px), menú lateral y columnas.
+- **Colores por negocio:** el catálogo sobrescribe las variables CSS de la marca (`--color-mag`, `--color-corn`, `--color-crema`…) con los colores de la tienda; Tailwind v4 las usa en todas sus clases, así que no hay que duplicar estilos. `armarTema()` vuelve al color original si alguno no se lee bien.
+- **Cabeceras de seguridad** en `next.config.ts` (ver [SEGURIDAD.md](SEGURIDAD.md)).
 - **Colores de marca** (definidos en `src/app/globals.css`): magenta `#b0124f`, amarillo maíz `#f6b927`, crema `#fbf7f2`, tinta `#1d1116`. Tipografías Archivo (títulos) y Figtree (texto).

@@ -1,4 +1,5 @@
 import type { Producto, Tienda } from "./tiendas";
+import { armarTema } from "./tema";
 
 // Filas tal como vienen de la base de datos
 export type FilaTienda = {
@@ -15,6 +16,10 @@ export type FilaTienda = {
   horario: string | null;
   ruc: string | null;
   logo_url: string | null;
+  color_principal: string | null;
+  color_acento: string | null;
+  color_fondo: string | null;
+  estilo_cabecera: "solido" | "degradado";
 };
 
 export type FilaProducto = {
@@ -100,6 +105,7 @@ export function aTienda(t: FilaTienda, productos: FilaProducto[]): Tienda {
     logoUrl: t.logo_url ?? undefined,
     ciudad: t.ciudad ?? undefined,
     horario: t.horario ?? undefined,
+    tema: armarTema({ principal: t.color_principal, acento: t.color_acento, fondo: t.color_fondo, cabecera: t.estilo_cabecera }),
   };
 }
 

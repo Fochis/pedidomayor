@@ -24,9 +24,16 @@
 - Perfil del negocio (logo, ciudad, horario, dirección, RUC) y datos privados del dueño.
 - Datos de ejemplo (stock y 40 pedidos con código `EJ…`) para la tienda de prueba.
 
+## Fase 5 — Diseño por negocio y seguridad
+- Sección **Diseño**: 12 plantillas de colores por rubro, colores a mano, cabecera degradada o sólida, vista previa en vivo y revisión de legibilidad.
+- El catálogo de cada tienda usa sus propios colores.
+- Seguridad de cuentas: contraseña de 8+ con letras y números (también en Supabase), medidor, límite de intentos, campo anti‑robots, mensajes que no revelan cuentas, contraseña actual para cambiarla, cerrar sesión en todos los equipos, espera de 1 minuto para pedir otro enlace de recuperación.
+- Cabeceras de seguridad en todas las páginas y panel sin caché.
+
 ## Pendientes
 - [ ] Borrar los pedidos de ejemplo antes del uso real.
 - [ ] Activar *Confirm email* con un SMTP gratuito (Brevo / Resend).
 - [ ] Conectar el repositorio de GitHub a Vercel para publicar con cada push.
 - [ ] Exportar pedidos a Excel.
 - [ ] Notificación al dueño cuando llega un pedido nuevo.
+- [ ] Verificación en dos pasos (MFA) para los dueños.

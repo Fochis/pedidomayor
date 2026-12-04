@@ -9,6 +9,7 @@ import { comprimirFoto, rutaDeFoto } from "@/lib/fotos";
 import CambiarClave from "@/components/CambiarClave";
 import Aviso, { useAviso } from "../Aviso";
 import TarjetaLink from "../TarjetaLink";
+import { armarTema, variablesTema } from "@/lib/tema";
 
 type Props = { tienda: FilaTienda; correo: string; usuarioId: string; miNombre: string };
 
@@ -44,6 +45,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
   }, [logo]);
 
   const logoActual = vistaLogo ?? tienda.logo_url;
+  const tema = armarTema({ principal: tienda.color_principal, acento: tienda.color_acento, fondo: tienda.color_fondo, cabecera: tienda.estilo_cabecera });
   const inicial = (nombre.trim()[0] ?? "T").toUpperCase();
 
   async function guardar(e: React.FormEvent) {
@@ -105,6 +107,12 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
     if (ruta) await supabase.storage.from("fotos").remove([ruta]);
     mostrar("Logo quitado");
     router.refresh();
+  }
+
+  async function cerrarTodo() {
+    if (!confirm("¿Cerrar tu sesión en todos los equipos (incluido este)?")) return;
+    await supabase.auth.signOut({ scope: "global" });
+    window.location.href = "/entrar";
   }
 
   async function guardarNombre(e: React.FormEvent) {
@@ -223,7 +231,7 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
           {/* Vista previa */}
           <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
             <p className="px-4 pt-4 text-xs font-bold uppercase tracking-wide text-suave">Así te ven tus clientes</p>
-            <div className="m-4 rounded-2xl bg-gradient-to-br from-mag to-mag-oscuro p-4 text-white">
+            <div className={`m-4 rounded-2xl p-4 text-white ${tema.cabecera === "degradado" ? "bg-gradient-to-br from-mag to-mag-oscuro" : "bg-mag"}`} style={variablesTema(tema)}>
               <div className="flex items-center gap-3">
                 {logoActual ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -265,12 +273,17 @@ export default function FormularioPerfil({ tienda, correo, usuarioId, miNombre }
             <details className="rounded-xl border border-linea p-3">
               <summary className="cursor-pointer font-semibold">Cambiar contraseña</summary>
               <div className="mt-3">
-                <CambiarClave alTerminar={() => mostrar("Contraseña cambiada ✅")} />
+                <CambiarClave correo={correo} alTerminar={() => mostrar("Contraseña cambiada ✅")} />
               </div>
             </details>
             <form action="/salir" method="post">
               <button className="h-11 w-full rounded-xl border border-mag/30 font-semibold text-mag hover:bg-mag/5">Cerrar sesión</button>
             </form>
+            <div className="rounded-xl border border-linea p-3">
+              <p className="font-semibold">¿Entraste desde otro celular o una cabina?</p>
+              <p className="mt-1 text-xs text-suave">Cierra tu sesión en todos los equipos donde hayas entrado. Tendrás que volver a entrar aquí también.</p>
+              <button type="button" className="btn-secundario mt-2 h-10 w-full text-sm" onClick={cerrarTodo}>Cerrar sesión en todos los equipos</button>
+            </div>
           </section>
         </aside>
       </div>

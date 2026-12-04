@@ -9,6 +9,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 1 | `supabase/esquema.sql` | Tablas `tiendas` y `productos`, permisos, RLS y bucket de fotos |
 | 2 | `supabase/fase4.sql` | Perfil del negocio, stock, tabla `pedidos`, función `registrar_pedido` y trigger de stock |
 | 3 | `supabase/fase4b.sql` | Tabla privada `perfiles` |
+| 4 | `supabase/fase5.sql` | Colores del catálogo de cada tienda |
 | — | `supabase/ejemplos-textil.sql` | **Opcional, solo pruebas:** stock y 40 pedidos de ejemplo para la tienda `textil` |
 
 ## Tablas
@@ -27,6 +28,8 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | ciudad, direccion, horario | text | opcionales, se muestran al cliente |
 | ruc | text | opcional, `^(10|15|17|20)[0-9]{9}$` |
 | logo_url | text | URL pública en Storage |
+| color_principal, color_acento, color_fondo | text | `#rrggbb` o vacío (= colores de PedidoMayor) |
+| estilo_cabecera | text | `degradado` o `solido` |
 | creado | timestamptz | |
 
 ### `productos`

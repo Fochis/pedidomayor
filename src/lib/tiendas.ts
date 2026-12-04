@@ -1,3 +1,4 @@
+import type { Tema } from "./tema";
 // Tienda de ejemplo (siempre disponible). Las tiendas reales vienen de Supabase.
 
 export type Forma = "polera" | "gorro" | "chalina" | "media";
@@ -26,6 +27,7 @@ export type Tienda = {
   logoUrl?: string;
   ciudad?: string;
   horario?: string;
+  tema?: Tema; // colores elegidos por el negocio
 };
 
 export const CIUDADES = [

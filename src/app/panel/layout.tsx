@@ -4,6 +4,7 @@ import Logo from "@/components/Logo";
 import { obtenerMiTienda } from "@/lib/miTienda";
 import CrearTienda from "./CrearTienda";
 import MarcoPanel from "./MarcoPanel";
+import CierreInactividad from "@/components/CierreInactividad";
 
 export const metadata: Metadata = { title: "Mi panel · PedidoMayor" };
 
@@ -40,6 +41,7 @@ export default async function LayoutPanel({ children }: { children: React.ReactN
   }
   return (
     <MarcoPanel tienda={tienda} correo={user.email ?? ""} nuevos={nuevos} esAdmin={esAdmin === true} rol={rol}>
+      <CierreInactividad />
       {faltanDatos && (
         <div className="contenedor pt-4">
           <Link href="/panel/perfil" className="block rounded-2xl bg-corn-claro p-3 text-sm text-cafe">

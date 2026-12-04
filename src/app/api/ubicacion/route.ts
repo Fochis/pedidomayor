@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { enPeru, leerUbicacion, tipoDeLink } from "@/lib/horario";
+import { ipDe, limiteMemoria, mismoOrigen, respuestaError } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +47,14 @@ async function buscarDireccion(lat: number, lng: number) {
 }
 
 export async function GET(req: NextRequest) {
+  if (!mismoOrigen(req)) return respuestaError("No permitido.", 403);
+  if (!limiteMemoria(`ubicacion:${ipDe(req)}`, 60, 10 * 60_000)) return respuestaError("Demasiados intentos. Espera unos minutos.", 429);
   const supabase = await crearClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Entra a tu cuenta." }, { status: 401 });
+  // Límite por usuario (lo cuenta la base: 30 cada 10 minutos)
+  const { error: limite } = await supabase.rpc("limite_api", { p_accion: "ubicacion" });
+  if (limite) return respuestaError("Demasiados intentos. Espera unos minutos.", 429);
 
   const q = req.nextUrl.searchParams;
   let punto: { lat: number; lng: number } | null = null;

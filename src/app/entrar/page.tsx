@@ -7,7 +7,7 @@ import { crearClienteServidor } from "@/lib/supabase/servidor";
 
 export const metadata: Metadata = { title: "Entrar · PedidoMayor" };
 
-type Props = { searchParams: Promise<{ confirmado?: string; siguiente?: string }> };
+type Props = { searchParams: Promise<{ confirmado?: string; siguiente?: string; inactivo?: string }> };
 
 // Solo rutas internas (evita redirigir a otra página web)
 
@@ -19,7 +19,7 @@ const VENTAJAS = [
 ];
 
 export default async function Entrar({ searchParams }: Props) {
-  const { confirmado, siguiente } = await searchParams;
+  const { confirmado, siguiente, inactivo } = await searchParams;
   const destino = destinoSeguro(siguiente);
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getUser();
@@ -51,7 +51,7 @@ export default async function Entrar({ searchParams }: Props) {
       </section>
       <section className="flex items-start justify-center px-5 py-8 sm:px-10 lg:items-center lg:py-14">
         <div className="w-full max-w-md">
-          <FormularioEntrar confirmado={confirmado === "1"} siguiente={destino} />
+          <FormularioEntrar confirmado={confirmado === "1"} siguiente={destino} inactivo={inactivo === "1"} />
         </div>
       </section>
     </main>

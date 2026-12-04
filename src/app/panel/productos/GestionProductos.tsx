@@ -455,7 +455,7 @@ export default function GestionProductos({ tienda, productos, usuarioId }: Props
             </label>
             <label className="campo">
               Categoría
-              <input list="categorias" value={borrador.categoria} onChange={(e) => setBorrador({ ...borrador, categoria: e.target.value })} placeholder="Ej.: Poleras" />
+              <input list="categorias" maxLength={40} value={borrador.categoria} onChange={(e) => setBorrador({ ...borrador, categoria: e.target.value })} placeholder="Ej.: Poleras" />
               <datalist id="categorias">{categorias.map((c) => <option key={c} value={c} />)}</datalist>
             </label>
             <div className="grid grid-cols-2 gap-3">

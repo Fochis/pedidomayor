@@ -16,6 +16,7 @@ function grosor(n: number) {
 
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string; tam: string }> }) {
   const { slug, tam } = await params;
+  if (!/^[a-z0-9-]{2,60}$/.test(slug)) return new Response("No encontrado", { status: 404 });
   const n = tam === "512" ? 512 : tam === "192" ? 192 : 0;
   const tienda = n ? await obtenerTienda(slug) : undefined;
   if (!tienda) return new Response("No encontrado", { status: 404 });
@@ -34,6 +35,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
         )}
       </div>
     ),
-    { width: n, height: n, headers: { "Cache-Control": "public, max-age=86400" } },
+    { width: n, height: n, headers: { "Cache-Control": "public, max-age=86400", "CDN-Cache-Control": "public, max-age=3600" } },
   );
 }

@@ -142,6 +142,14 @@
 - Hasta 60 pedidos por hora desde la misma conexión (oficinas y operadores móviles comparten conexión).
 - Prueba de carga antes del cambio: 30 visitas a la vez sin errores, ~1 s por página.
 
+## Fase 25 — Revisión de seguridad
+- Límites por usuario y por IP en la base (funciones y escrituras directas) y en las rutas `/api`.
+- Corregido: el límite de pedidos por conexión se podía saltar falsificando `X-Forwarded-For`; ahora se usa `cf-connecting-ip`.
+- Corregido: el bucket público `fotos` aceptaba cualquier archivo de cualquier tamaño; ahora solo imágenes de hasta 2 MB.
+- 11 reglas nuevas de validación en la base; las rutas que cambian algo revisan el origen (CSRF); CORS cerrado.
+- Cierre de sesión tras 12 h sin uso en el panel y en la administración.
+- `supabase/pruebas.sql`: 55 comprobaciones; pruebas de la app: 37.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

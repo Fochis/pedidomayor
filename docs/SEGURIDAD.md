@@ -110,6 +110,43 @@ Authentication → Sign In / Providers → Email:
 - *Minimum password length:* **8**
 - *Password requirements:* **Letters and digits**
 
+## Revisión de seguridad (fase 25)
+
+### Rutas del servidor
+| Ruta | Quién puede | Validación | Límite |
+|---|---|---|---|
+| `GET /api/ubicacion` | con sesión | link solo de Google (máx. 2000 caracteres, sigue solo dominios de Google), punto dentro del Perú | 60 por IP y 30 por usuario cada 10 min |
+| `POST /api/refrescar` | con sesión; `slug` ajeno solo el administrador | slug `[a-z0-9-]` | 240 por IP y 120 por usuario cada 10 min |
+| `POST /salir` | cualquiera (solo cierra la sesión propia) | solo desde nuestra página | — |
+| `GET /auth/confirmar` | pública (enlace del correo) | código de un solo uso; destino solo interno (`destinoSeguro`) | el de Supabase Auth |
+| `GET /api/salud` | pública a propósito (cron); no muestra datos | — | 10 por IP por minuto |
+| `GET /fotos/…` | pública (fotos del catálogo) | solo `<uuid>/<nombre>.jpg/png/webp` del bucket público | 600 por IP por minuto (lo que está en caché no cuenta) |
+| `GET /[slug]/manifest.webmanifest`, `/[slug]/icono/[tam]` | públicas | slug `[a-z0-9-]`, tamaño 192 o 512 | caché de la CDN |
+
+Las rutas que cambian algo (`POST`) revisan que la petición venga de nuestra página (`Origin` y `Sec-Fetch-Site`) para evitar CSRF.
+
+### CORS
+- Ninguna ruta envía `Access-Control-Allow-Origin`: otras webs no pueden leer nuestras respuestas desde el navegador (el preflight `OPTIONS` responde sin permisos). `/api/*` lleva además `Cross-Origin-Resource-Policy: same-origin` y `no-store`.
+- La API de Supabase acepta cualquier origen (no se puede cambiar y es normal): la llave `anon` es pública y lo que protege los datos son las reglas RLS y las funciones.
+
+### Límites (rate limiting)
+- Tabla privada `limites` y `pm_exigir_limite(acción, máximo, segundos)`: cuenta **por usuario** (si hay sesión) y **por IP** (huella, no se guarda la IP).
+- La IP se toma de `cf-connecting-ip` (la pone Cloudflare). Antes se usaba el primer valor de `x-forwarded-for`, que **el cliente podía falsificar** para saltarse el límite de pedidos: corregido.
+- Funciones con límite: invitar, cancelar invitación, aceptar invitación, quitar ayudante, salir de la tienda, sucursales, pedir Pro, registrar error, eliminar cuenta; pedidos ya tenían (5/h por celular, 60/h por IP, 300/día por tienda).
+- Escrituras directas: productos (120 altas, 600 cambios, 120 bajas por hora), variantes (1500/h), tiendas (3 nuevas al día, 200 cambios/h), perfiles (60/h), pedidos (1000 cambios/h).
+- Entrar y registrarse: límites de Supabase Auth (30 cada 5 min por IP, 30 correos por hora) y aviso en la página tras 3 fallos.
+
+### Validación en la base
+Además de los formularios, la base rechaza: logo o foto que no sea de nuestro bucket, formas de pago o agencias fuera de la lista, descripción > 300, categoría > 40, datos de pedido fuera de formato, textos de error demasiado largos. El bucket público `fotos` solo acepta JPG, PNG o WEBP de hasta 2 MB (antes aceptaba cualquier archivo).
+
+### Sesiones
+- Token de acceso de 1 hora; el de renovación rota en cada uso y Supabase detecta si alguien reusa uno robado (intervalo 10 s).
+- Supabase gratis **no** tiene cierre por inactividad ni duración máxima: la sesión duraría para siempre. Por eso el panel y la administración cierran la sesión tras **12 horas sin uso** (`CierreInactividad`).
+- Cierre en todos los equipos: Perfil → "Cerrar sesión en todos los equipos".
+- El servidor usa `getUser()` (valida el token con Supabase), nunca `getSession()`.
+- Las cookies de sesión de Supabase se pueden leer desde JavaScript (así funciona `@supabase/ssr`): un XSS podría robarlas. React escapa todo el texto y no usamos `dangerouslySetInnerHTML`.
+- Recomendado activar en Supabase → Authentication → Email: **Secure password change** (pide volver a entrar si la sesión tiene más de 24 h para cambiar la contraseña).
+
 ## Pendiente antes del lanzamiento real
 
 - Opcional: verificación en dos pasos (MFA) para los dueños.

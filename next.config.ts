@@ -19,6 +19,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: seguridad },
+      // CORS: no damos "Access-Control-Allow-Origin" a nadie, así otras webs no pueden leer
+      // nuestras rutas /api desde el navegador. CORP impide que las incrusten.
+      { source: "/api/:path*", headers: [{ key: "Cross-Origin-Resource-Policy", value: "same-origin" }, { key: "Cache-Control", value: "no-store" }] },
       // El service worker siempre se revisa en la red (para que los cambios lleguen rápido)
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache" }, { key: "Content-Type", value: "application/javascript; charset=utf-8" }] },
       // El panel tiene datos privados: que el navegador no lo guarde en caché

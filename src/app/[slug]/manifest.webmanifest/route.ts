@@ -4,6 +4,7 @@ import { nombreCorto } from "@/lib/texto";
 // App instalable del catálogo de cada tienda (para sus clientes): abre directo su catálogo.
 export async function GET(_: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  if (!/^[a-z0-9-]{2,60}$/.test(slug)) return new Response("No encontrado", { status: 404 });
   const tienda = await obtenerTienda(slug);
   if (!tienda || tienda.pausada) return new Response("No encontrado", { status: 404 });
   const color = tienda.tema?.principal ?? "#b0124f";
@@ -27,6 +28,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ slug: stri
     ]),
   };
   return new Response(JSON.stringify(manifiesto), {
-    headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=3600" },
+    headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=3600", "CDN-Cache-Control": "public, max-age=600" },
   });
 }

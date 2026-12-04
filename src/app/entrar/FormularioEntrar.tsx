@@ -17,9 +17,9 @@ function traducirError(mensaje: string, modo: "registro" | "entrar") {
   return "Algo salió mal. Revisa tus datos e inténtalo otra vez.";
 }
 
-export default function FormularioEntrar({ confirmado, siguiente = "/panel" }: { confirmado: boolean; siguiente?: string }) {
+export default function FormularioEntrar({ confirmado, siguiente = "/panel", inactivo = false }: { confirmado: boolean; siguiente?: string; inactivo?: boolean }) {
   const router = useRouter();
-  const [modo, setModo] = useState<"registro" | "entrar">(confirmado ? "entrar" : "registro");
+  const [modo, setModo] = useState<"registro" | "entrar">(confirmado || inactivo ? "entrar" : "registro");
   const [correo, setCorreo] = useState("");
   const [clave, setClave] = useState("");
   const [repetir, setRepetir] = useState("");
@@ -113,6 +113,7 @@ export default function FormularioEntrar({ confirmado, siguiente = "/panel" }: {
 
   return (
     <div className="space-y-4">
+      {inactivo && <p className="aviso-ok">Cerramos tu sesión porque no usaste el panel en 12 horas. Vuelve a entrar.</p>}
       {confirmado && <p className="aviso-ok">¡Correo confirmado! Ahora entra con tu correo y contraseña.</p>}
       <div className="grid grid-cols-2 gap-1 rounded-xl bg-white p-1 shadow-sm" role="tablist">
         {(["registro", "entrar"] as const).map((m) => (

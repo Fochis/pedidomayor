@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 23.
+-- No crea pedidos, así que no se envían correos. Necesita las fases 13 a 25.
 
 do $$
 declare
@@ -175,6 +175,35 @@ begin
   if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante cambia sucursales'; end if;
   if (select count(*) from public.sucursales where tienda_id = t) = 2 then ok := ok + 1; else fallas := fallas || E'\n- el catálogo no ve las sucursales'; end if;
   execute 'reset role';
+
+  -- ===== Seguridad (fase 25): validación y límites =====
+  perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated')::text, true);
+  execute 'set local role authenticated';
+  begin update public.tiendas set logo_url = 'https://malo.com/x.png' where id = t; e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- logo de otra página aceptado'; end if;
+  begin update public.tiendas set pagos = array['Bitcoin'] where id = t; e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- forma de pago inventada aceptada'; end if;
+  begin update public.productos set categoria = repeat('x', 41) where tienda_id = t; e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- categoría muy larga aceptada'; end if;
+  begin perform public.pm_exigir_limite('prueba', 1, 60); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- usuario llama a pm_exigir_limite'; end if;
+  begin select count(*) into n from public.limites; e := 'leyó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- usuario lee los límites'; end if;
+  begin perform public.limite_api('otra'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- límite con acción inventada'; end if;
+  execute 'reset role';
+  perform public.pm_exigir_limite('prueba', 2, 60, false);
+  perform public.pm_exigir_limite('prueba', 2, 60, false);
+  begin perform public.pm_exigir_limite('prueba', 2, 60, false); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- el límite por usuario no corta'; end if;
+  perform set_config('request.jwt.claims', '', true);
+  execute 'set local role anon';
+  begin perform public.limite_api('ubicacion'); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- visitante usa limite_api'; end if;
+  execute 'reset role';
+  if (select file_size_limit from storage.buckets where id = 'fotos') <= 2097152
+     and (select allowed_mime_types from storage.buckets where id = 'fotos') <@ array['image/jpeg','image/png','image/webp'] then ok := ok + 1;
+  else fallas := fallas || E'\n- fotos acepta cualquier archivo'; end if;
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====
   perform set_config('request.jwt.claims', '', true);

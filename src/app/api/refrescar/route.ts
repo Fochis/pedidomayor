@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { revalidatePath } from "next/cache";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
+import { ipDe, limiteMemoria, mismoOrigen, respuestaError } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -8,9 +9,13 @@ export const dynamic = "force-dynamic";
 // el panel llama aquí para que su catálogo se actualice al momento.
 // El administrador puede pedirlo para cualquier tienda (al pausarla o reactivarla).
 export async function POST(req: NextRequest) {
+  if (!mismoOrigen(req)) return respuestaError("No permitido.", 403);
+  if (!limiteMemoria(`refrescar:${ipDe(req)}`, 240, 10 * 60_000)) return respuestaError("Demasiados intentos.", 429);
   const supabase = await crearClienteServidor();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Entra a tu cuenta." }, { status: 401 });
+  const { error: limite } = await supabase.rpc("limite_api", { p_accion: "refrescar" });
+  if (limite) return respuestaError("Demasiados intentos.", 429);
 
   const pedido = (await req.json().catch(() => ({}))) as { slug?: unknown };
   let slug: string | null = null;

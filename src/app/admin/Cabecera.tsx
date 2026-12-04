@@ -1,9 +1,11 @@
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import CierreInactividad from "@/components/CierreInactividad";
 
 export default function CabeceraAdmin() {
   return (
     <header className="bg-ink text-white">
+      <CierreInactividad />
       <div className="contenedor flex h-16 items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Logo claro href="/admin" />

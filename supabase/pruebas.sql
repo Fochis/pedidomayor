@@ -3,7 +3,7 @@
 -- Todo pasa dentro de una transacción que termina con un error a propósito, así se deshace.
 -- Resultado: "PRUEBAS OK (N)" o "PRUEBAS FALLARON" con la lista de lo que falló.
 -- Usa la tienda de prueba "textil" y, para el equipo, un usuario sin tienda (si existe).
--- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 33.
+-- Crea pedidos de prueba con el aviso por correo apagado (no se envían correos). Necesita las fases 13 a 34.
 
 do $$
 declare
@@ -545,6 +545,40 @@ begin
     end;
     if exists (select 1 from cron.job where jobname = 'pedidomayor-limpiar-movimientos' and active) then ok := ok + 1;
     else fallas := fallas || E'\n- la limpieza del historial no está programada'; end if;
+  end;
+
+  -- ===== El cliente sigue su pedido (fase 34) =====
+  declare pa uuid; cli jsonb; r jsonb;
+  begin
+    update public.tiendas set avisar_pedidos = false where id = t;
+    delete from public.limites where accion = 'pago:fallo' and clave = 't:textil';   -- la prueba de la fase 26 llenó el freno
+    insert into public.productos (tienda_id, nombre, categoria, precio_menor, precio_mayor, minimo_mayor, stock)
+      values (t, 'Prueba fase 34', 'Prueba', 10, 8, 3, 10) returning id into pa;
+    select jsonb_build_object('nombre', 'Cliente Seguimiento', 'ciudad', 'Lima',
+             'agencia', coalesce(agencias[1], 'Otra agencia'), 'pago', coalesce(pagos[1], 'Yape'))
+      into cli from public.tiendas where id = t;
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    perform public.registrar_pedido('textil', 'PRUEBA34A', jsonb_build_array(jsonb_build_object('producto_id', pa, 'cantidad', 4)), cli || '{"celular":"999999341"}');
+    execute 'reset role';
+    perform set_config('request.jwt.claims', json_build_object('sub', o, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+    execute 'set local role authenticated';
+    update public.pedidos set estado = 'enviado', guia = 'G-3434', guia_clave = '7788' where tienda_id = t and codigo = 'PRUEBA34A';
+    execute 'reset role';
+    perform set_config('request.jwt.claims', '', true);
+    execute 'set local role anon';
+    r := public.seguimiento_pedido('textil', 'prueba34a');
+    execute 'reset role';
+    if r->>'estado' = 'enviado' and r->>'guia' = 'G-3434' and jsonb_array_length(r->'items') = 1
+       and (r->'items'->0->>'cantidad')::int = 4 then ok := ok + 1;
+    else fallas := fallas || E'\n- el seguimiento no muestra el pedido: ' || coalesce(r::text, 'nada'); end if;
+    if position('7788' in r::text) = 0 and position('999999341' in r::text) = 0 and position('Seguimiento' in r::text) = 0 then ok := ok + 1;
+    else fallas := fallas || E'\n- el seguimiento muestra datos privados'; end if;
+    execute 'set local role anon';
+    r := public.seguimiento_pedido('textil', 'NOEXISTE1');
+    execute 'reset role';
+    if r is null and exists (select 1 from public.limites where accion = 'pago:fallo' and clave = 't:textil') then ok := ok + 1;
+    else fallas := fallas || E'\n- un código equivocado no cuenta para el freno'; end if;
   end;
 
   -- ===== Eliminar mi cuenta (fase 19) — al final, porque borra al dueño de prueba =====

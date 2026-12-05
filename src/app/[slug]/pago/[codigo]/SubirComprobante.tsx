@@ -3,18 +3,9 @@
 import { useEffect, useState } from "react";
 import { crearClienteNavegador } from "@/lib/supabase/cliente";
 import { comprimirFoto } from "@/lib/fotos";
-import { soles } from "@/lib/pedido";
+import type { Seguimiento } from "@/lib/seguimiento";
 
-export type PedidoPago = {
-  id: string;
-  codigo: string;
-  total: number | string;
-  unidades: number;
-  estado: string;
-  pago: string;
-  tiene_comprobante: boolean;
-  puede_subir: boolean;
-};
+export type PedidoPago = Pick<Seguimiento, "id" | "codigo" | "estado" | "pago" | "tiene_comprobante" | "puede_subir">;
 
 export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: PedidoPago; slug: string; whatsapp: string }) {
   const [foto, setFoto] = useState<File | null>(null);
@@ -64,15 +55,6 @@ export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: P
 
   return (
     <div className="space-y-4">
-      <section className="tarjeta">
-        <p className="text-sm text-suave">Pedido</p>
-        <div className="flex items-baseline justify-between gap-3">
-          <p className="font-mono text-lg font-bold">N.° {pedido.codigo}</p>
-          <p className="font-display text-2xl font-extrabold">{soles(Number(pedido.total))}</p>
-        </div>
-        <p className="text-sm text-suave">{pedido.unidades} unidades · pago por {pedido.pago}</p>
-      </section>
-
       {listo ? (
         <section className="tarjeta space-y-3 text-center">
           <p className="text-4xl" aria-hidden="true">✅</p>
@@ -86,11 +68,7 @@ export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: P
         <section className="tarjeta space-y-2 text-center">
           <p className="text-4xl" aria-hidden="true">{pedido.tiene_comprobante ? "✅" : "ℹ️"}</p>
           <p className="font-semibold">
-            {pedido.estado === "cancelado"
-              ? "Este pedido fue cancelado. Si ya pagaste, escríbele a la tienda por WhatsApp para que lo reabra."
-              : pedido.estado !== "nuevo"
-              ? "Este pedido ya fue atendido por la tienda."
-              : pedido.tiene_comprobante
+            {pedido.tiene_comprobante
                 ? "Ya recibimos tu comprobante."
                 : "Ya no se pueden subir comprobantes para este pedido."}
           </p>

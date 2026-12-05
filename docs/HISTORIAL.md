@@ -205,6 +205,12 @@
 - En el **Inicio**, **Para reponer** también muestra las tallas o colores agotados (antes solo el total del producto).
 - `supabase/pruebas.sql`: 5 comprobaciones nuevas.
 
+## Fase 34 — El cliente sigue su pedido
+- La página `/<tienda>/pago/<código>` ahora es **Tu pedido**: muestra los pasos (recibido, pago confirmado, enviado, listo para recoger), el número de guía, el aviso de cuándo se cancela solo y lo que pidió. Si el pedido está nuevo, ahí mismo sube su comprobante.
+- La base la entrega con `seguimiento_pedido` (`supabase/fase34.sql`): sin nombre, celular ni clave de recojo.
+- El catálogo dice **Ver mi pedido** y el mensaje de WhatsApp del panel lleva el enlace en todos los estados menos cancelado.
+- `supabase/pruebas.sql`: 3 comprobaciones nuevas. `pruebas/seguimiento.test.ts`: 4 pruebas.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

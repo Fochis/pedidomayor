@@ -213,9 +213,9 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-verde/30 bg-white p-3 shadow-sm sm:p-4">
             <span className="text-2xl" aria-hidden="true">🧾</span>
             <p className="min-w-0 flex-1 text-sm">
-              <b>Pedido N.° {ultimo}.</b> Cuando pagues, sube la captura de tu pago para que la tienda lo confirme más rápido.
+              <b>Pedido N.° {ultimo}.</b> Mira en qué va tu pedido y, cuando pagues, sube la captura de tu pago.
             </p>
-            <Link href={`/${tienda.slug}/pago/${ultimo}`} className="btn-principal h-10 px-4 text-sm">Subir comprobante</Link>
+            <Link href={`/${tienda.slug}/pago/${ultimo}`} className="btn-principal h-10 px-4 text-sm">Ver mi pedido</Link>
             <button onClick={olvidarUltimo} className="h-10 rounded-xl px-2 text-suave hover:bg-crema" aria-label="Ocultar aviso">✕</button>
           </div>
         </div>

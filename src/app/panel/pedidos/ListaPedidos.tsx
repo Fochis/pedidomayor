@@ -114,10 +114,14 @@ export default function ListaPedidos({ pedidos, tienda, slug, tiendaId, diasCanc
   function linkCliente(p: FilaPedido) {
     const nombre = p.cliente_nombre.split(" ")[0];
     const extra = mensajeEstado(p);
+    const enlace = `${SITIO}/${slug}/pago/${p.codigo}`;
     const texto = extra
-      ? `Hola ${nombre}, te escribe ${tienda}. Sobre tu pedido N.° ${p.codigo}: ${extra}`
+      ? `Hola ${nombre}, te escribe ${tienda}. Sobre tu pedido N.° ${p.codigo}: ${extra}` +
+        (p.estado !== "cancelado" ? ` Sigue tu pedido aquí: ${enlace}` : "")
       : `Hola ${nombre}, te escribe ${tienda} por tu pedido N.° ${p.codigo} de ${soles(Number(p.total))}.` +
-        (p.estado === "nuevo" && !p.comprobante ? ` Cuando pagues, puedes subir la captura de tu pago aquí: ${SITIO}/${slug}/pago/${p.codigo}` : "");
+        (p.estado === "nuevo" && !p.comprobante
+          ? ` Cuando pagues, puedes subir la captura de tu pago aquí: ${enlace}`
+          : p.estado !== "cancelado" ? ` Sigue tu pedido aquí: ${enlace}` : "");
     return `https://wa.me/51${p.cliente_celular.replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
   }
 

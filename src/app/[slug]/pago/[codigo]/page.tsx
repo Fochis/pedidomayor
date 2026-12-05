@@ -6,28 +6,30 @@ import Link from "next/link";
 import { obtenerTienda } from "@/lib/obtenerTienda";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { TEMA_BASE, variablesTema } from "@/lib/tema";
-import SubirComprobante, { type PedidoPago } from "./SubirComprobante";
+import SubirComprobante from "./SubirComprobante";
+import EstadoDelPedido from "./EstadoDelPedido";
+import type { Seguimiento } from "@/lib/seguimiento";
 
 type Props = { params: Promise<{ slug: string; codigo: string }> };
 
-export const metadata: Metadata = { title: "Comprobante de pago · PedidoMayor", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Tu pedido · PedidoMayor", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-// Página donde el cliente sube la captura de su pago (Yape, Plin, transferencia)
+// Página del pedido para el cliente: en qué va (fase 34) y subir la captura de su pago (Yape, Plin, transferencia)
 export default async function PaginaPago({ params }: Props) {
   const { slug, codigo } = await params;
   const tienda = await obtenerTienda(slug);
   if (!tienda) notFound();
 
-  let pedido: PedidoPago | null = null;
+  let pedido: Seguimiento | null = null;
   // Límite por conexión: quien prueba códigos al azar se queda sin respuesta un rato
   // (la base además pausa la tienda una hora tras 100 códigos equivocados)
   const h = await headers();
   const ip = h.get("x-real-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sin-ip";
   if (!tienda.demo && /^[A-Za-z0-9]{6,10}$/.test(codigo) && limiteMemoria(`pago:${ip}`, 30, 10 * 60_000)) {
     const supabase = await crearClienteServidor();
-    const { data } = await supabase.rpc("pedido_para_pago", { p_slug: slug, p_codigo: codigo });
-    pedido = (data as PedidoPago[] | null)?.[0] ?? null;
+    const { data } = await supabase.rpc("seguimiento_pedido", { p_slug: slug, p_codigo: codigo });
+    pedido = (data as Seguimiento | null) ?? null;
   }
 
   return (
@@ -36,12 +38,15 @@ export default async function PaginaPago({ params }: Props) {
         <div className="mx-auto max-w-lg px-4 py-5">
           <Link href={`/${tienda.slug}`} className="text-sm font-semibold text-white/80 hover:text-white">← Volver al catálogo</Link>
           <h1 className="mt-2 font-display text-2xl font-extrabold">{tienda.nombre}</h1>
-          <p className="text-sm text-white/80">Comprobante de pago</p>
+          <p className="text-sm text-white/80">Tu pedido</p>
         </div>
       </header>
       <main className="mx-auto max-w-lg px-4 py-6">
         {pedido ? (
-          <SubirComprobante pedido={pedido} slug={tienda.slug} whatsapp={tienda.demo ? "" : tienda.whatsapp} />
+          <div className="space-y-4">
+            <EstadoDelPedido pedido={pedido} whatsapp={tienda.demo ? "" : tienda.whatsapp} />
+            {pedido.estado === "nuevo" && <SubirComprobante pedido={pedido} slug={tienda.slug} whatsapp={tienda.demo ? "" : tienda.whatsapp} />}
+          </div>
         ) : (
           <div className="tarjeta space-y-2 text-center">
             <p className="text-4xl" aria-hidden="true">🔎</p>

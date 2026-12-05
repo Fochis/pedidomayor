@@ -20,6 +20,7 @@ Ejecutar en **Supabase → SQL Editor → Run**, en este orden. Todos se pueden 
 | 16 | `supabase/fase20.sql` | `mi_invitacion()`: el panel muestra la invitación de ayudante pendiente según el correo de la cuenta, desde cualquier equipo |
 | 17 | `supabase/fase21.sql` | `perfiles` con `dni` y `celular` (validados); `mi_equipo()`: el dueño ve nombre, DNI, correo y celular de sus ayudantes |
 | 18 | `supabase/fase22.sql` | `tiendas`: `horario_semana` (7 días, validado con `pm_horario_valido`), `tipo_local` (virtual/fisica), `referencia`, `ubicacion_lat`/`ubicacion_lng` (dentro del Perú) |
+| 30 | `supabase/fase34.sql` | El cliente sigue su pedido: `seguimiento_pedido(slug, codigo)` devuelve estado, fechas, total, agencia, ciudad, guía, si tiene comprobante, cuándo se cancelaría solo y lo que pidió. **No devuelve nombre ni celular del cliente ni la clave de recojo.** Mismo freno que `pedido_para_pago` (100 códigos equivocados por hora) |
 | 29 | `supabase/fase33.sql` | Historial de stock: tabla `stock_movimientos` (solo lectura para el equipo de la tienda; la escriben los triggers `productos_anotar_stock` y `variantes_anotar_stock` → `pm_anotar_stock()`); el motivo llega por la variable de transacción `pm.motivo` desde `registrar_pedido` y `pedidos_ajustar_stock`; tarea diaria `pedidomayor-limpiar-movimientos` (180 días) |
 | 28 | `supabase/fase32.sql` | Pedidos sin pagar se cancelan solos: columnas `tiendas.cancelar_sin_pago_dias` (1 a 30, por defecto 3, `null` = nunca) y `pedidos.cancelado_solo`; función interna `pm_cancelar_sin_pago()` (nadie la llama desde la app); extensión `pg_cron` con la tarea `pedidomayor-cancelar-sin-pago` cada hora (minuto 15); `pedidos_ajustar_stock` quita la marca al reabrir |
 | 27 | `supabase/fase31.sql` | Stock apartado al pedir: `registrar_pedido` descuenta el stock en el momento (con `for update` para que dos pedidos a la vez no tomen las mismas unidades), guarda el pedido con `stock_descontado = true`, anota `pidio` en las líneas que no alcanzaron y no aparta dos veces el mismo código; `pedidos_ajustar_stock` aparta en cualquier estado menos `cancelado` y no deja reabrir si ya no alcanza |
@@ -171,6 +172,7 @@ Desde la fase 17, "su tienda" en productos, variantes, pedidos y comprobantes si
 
 ### Comprobante de pago (fase 9)
 - `pedido_para_pago(slug, codigo)`: lo mínimo para la página `/<tienda>/pago/<codigo>` (id, total, unidades, estado, forma de pago y si se puede subir). **No devuelve datos del cliente.**
+- `seguimiento_pedido(slug, codigo)` (fase 34): lo que ve el cliente en esa misma página: estado, guía, fechas y productos. Sin nombre, celular ni `guia_clave` (la clave para recoger solo va por WhatsApp). Un código equivocado cuenta para el mismo freno de 100 por hora.
 - `registrar_comprobante(slug, codigo, ruta)`: después de subir la foto, comprueba que exista y sea de ese pedido, y la anota en `pedidos.comprobante`.
 - Trigger `pedidos_aviso_comprobante`: envía un correo al dueño cuando llega un comprobante (misma clave de Brevo de la fase 8, respeta `avisar_pedidos`).
 

@@ -4,8 +4,11 @@ import { useEffect, useState } from "react";
 import type { SucursalTienda, Tienda } from "@/lib/tiendas";
 import { DIAS, ahoraEnLima, estadoAhora, hora12, linkComoLlegar, mapaEmbebido, semanaValida } from "@/lib/horario";
 
+// ¿La tienda tiene horario para mostrar?
+export const tieneHorario = (tienda: Tienda) => semanaValida(tienda.horarioSemana) || !!tienda.horario;
+
 // "Abierto ahora / Cerrado": se calcula en el navegador (la hora cambia)
-export function ChipAbierto({ tienda }: { tienda: Tienda }) {
+export function EstadoAbierto({ tienda }: { tienda: Tienda }) {
   const [estado, setEstado] = useState<{ abierto: boolean; texto: string } | null>(null);
   useEffect(() => {
     if (!semanaValida(tienda.horarioSemana)) return;
@@ -16,8 +19,14 @@ export function ChipAbierto({ tienda }: { tienda: Tienda }) {
     return () => clearInterval(t);
   }, [tienda.horarioSemana]);
 
-  if (estado) return <li className="chip">{estado.abierto ? "🟢" : "🔴"} {estado.texto}</li>;
-  return tienda.horario ? <li className="chip">🕘 {tienda.horario}</li> : null;
+  if (estado)
+    return (
+      <span className="inline-flex items-center gap-2">
+        <span className={`h-2 w-2 shrink-0 rounded-full ${estado.abierto ? "bg-[#5ee08f]" : "bg-white/45"}`} aria-hidden="true" />
+        {estado.texto}
+      </span>
+    );
+  return tienda.horario ? <>{tienda.horario}</> : <>Ver horario</>;
 }
 
 // Locales físicos de la tienda (las sucursales; si no hay, la dirección principal)
@@ -38,15 +47,15 @@ export default function InfoTienda({ tienda }: { tienda: Tienda }) {
   if (!semana && !fisica && !tienda.horario) return null;
 
   return (
-    <section className="contenedor grid gap-4 py-6 md:grid-cols-2" aria-label="Ubicación y horario">
-      <div className={`tarjeta space-y-3 ${varias ? "md:col-span-2" : ""}`}>
-        <h2 className="font-display text-lg font-extrabold">
-          {fisica ? (varias ? `📍 Nuestras ${locales.length} tiendas` : "📍 Dónde estamos") : "🛒 Tienda virtual"}
+    <section className="contenedor grid gap-3 py-8 sm:gap-4 md:grid-cols-2" aria-label="Ubicación y horario">
+      <div className={`tarjeta space-y-4 sm:p-7 ${varias ? "md:col-span-2" : ""}`}>
+        <h2 className="font-display text-2xl font-extrabold">
+          {fisica ? (varias ? `Nuestras ${locales.length} tiendas` : "Dónde estamos") : "Tienda virtual"}
         </h2>
         {fisica ? (
           <div className={varias ? "grid gap-4 md:grid-cols-2" : "space-y-3"}>
             {locales.map((s, i) => (
-              <div key={i} className={`space-y-3 ${varias ? "rounded-xl border border-linea p-3" : ""}`}>
+              <div key={i} className={`space-y-3 ${varias ? "rounded-2xl bg-crema p-4" : ""}`}>
                 <div>
                   {varias && <p className="text-sm font-bold text-mag">{s.nombre || (i === 0 ? "Tienda principal" : `Sucursal ${i + 1}`)}</p>}
                   <p className="font-semibold">{s.direccion}</p>
@@ -58,14 +67,14 @@ export default function InfoTienda({ tienda }: { tienda: Tienda }) {
                     <iframe
                       title={`Mapa de ${s.nombre || tienda.nombre}${varias ? ` (${i + 1})` : ""}`}
                       src={mapaEmbebido(s.ubicacion.lat, s.ubicacion.lng)}
-                      className="h-48 w-full rounded-xl border border-linea"
+                      className="h-56 w-full rounded-2xl bg-niebla"
                       loading="lazy"
                     />
                     <a
                       href={linkComoLlegar(s.ubicacion.lat, s.ubicacion.lng)}
                       target="_blank"
                       rel="noreferrer"
-                      className="btn-principal flex h-11 items-center justify-center"
+                      className="btn-principal w-full"
                     >
                       Cómo llegar{varias ? ` a ${s.nombre || (i === 0 ? "la principal" : `la sucursal ${i + 1}`)}` : ""}
                     </a>
@@ -82,14 +91,14 @@ export default function InfoTienda({ tienda }: { tienda: Tienda }) {
       </div>
 
       {(semana || tienda.horario) && (
-        <div className="tarjeta space-y-3">
-          <h2 className="font-display text-lg font-extrabold">🕘 Horario de atención</h2>
+        <div className="tarjeta space-y-4 sm:p-7">
+          <h2 className="font-display text-2xl font-extrabold">Horario de atención</h2>
           {semana ? (
             <ul className="divide-y divide-linea text-sm">
               {DIAS.map((dia, i) => {
                 const t = semana[i];
                 return (
-                  <li key={dia} className={`flex justify-between py-1.5 ${i === hoy ? "font-bold" : ""}`}>
+                  <li key={dia} className={`flex justify-between py-2.5 ${i === hoy ? "font-semibold text-ink" : "text-suave"}`}>
                     <span>{dia}{i === hoy && " (hoy)"}</span>
                     <span className={t ? "" : "text-suave"}>{t ? `${hora12(t.abre)} – ${hora12(t.cierra)}` : "Cerrado"}</span>
                   </li>

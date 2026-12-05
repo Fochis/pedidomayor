@@ -217,6 +217,16 @@
 - Catálogo: cabecera sin adornos, buscador y categorías redondeados, tarjetas de producto planas.
 - Panel: menú lateral y cabecera en negro (antes degradado).
 
+## Catálogo del cliente 2026
+- Portada de la tienda en un bloque redondeado con el color de la tienda (se respeta sólido o degradado): logo, nombre grande, descripción y datos claros (pagos, agencias de envío, tienda física o virtual, horario con "abierto ahora").
+- Franja "Elige · Ahorra · Envía" que explica el precio por mayor en 3 pasos.
+- Buscador y categorías juntos y fijos arriba al bajar; las categorías en una sola fila que se desliza.
+- Tarjeta de producto nueva: precio por mayor grande en verde, precio por menor debajo, control de cantidad [− n +], barra de avance hacia el siguiente precio y número de unidades sobre la foto.
+- Pedido: líneas con foto, total grande, forma de pago en botones redondos; en celular, barra flotante negra con el total y el número de unidades.
+- Ventana de tallas y colores, página "Tu pedido" (seguimiento y comprobante) y aviso de catálogo pausado con íconos en vez de emojis.
+- Columnas del catálogo según el ancho real de pantalla (2, 3, 4 o 5); los cortes usan rem porque Tailwind 4 ordena mal los cortes en px.
+- La vista previa de Panel → Diseño muestra el catálogo nuevo.
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

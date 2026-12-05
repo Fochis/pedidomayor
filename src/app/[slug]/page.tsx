@@ -41,8 +41,10 @@ export default async function PaginaTienda({ params }: Props) {
   if (tienda.pausada) {
     return (
       <main className="grid min-h-dvh place-items-center bg-crema p-6 text-center">
-        <div className="max-w-sm space-y-2">
-          <p className="text-4xl" aria-hidden="true">⏸️</p>
+        <div className="tarjeta max-w-sm space-y-2 p-8">
+          <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-niebla text-ink" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1" /><rect x="14" y="5" width="4" height="14" rx="1" /></svg>
+          </span>
           <h1 className="font-display text-2xl font-extrabold">{tienda.nombre}</h1>
           <p className="text-suave">Este catálogo no está disponible por ahora. Si ya hiciste un pedido, escríbele a la tienda por WhatsApp.</p>
         </div>

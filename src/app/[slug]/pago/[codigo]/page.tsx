@@ -34,22 +34,26 @@ export default async function PaginaPago({ params }: Props) {
 
   return (
     <div className="min-h-dvh bg-crema" style={variablesTema(tienda.tema ?? TEMA_BASE)}>
-      <header className={`text-white ${tienda.tema?.cabecera === "solido" ? "bg-mag" : "bg-gradient-to-br from-mag to-mag-oscuro"}`}>
-        <div className="mx-auto max-w-lg px-4 py-5">
-          <Link href={`/${tienda.slug}`} className="text-sm font-semibold text-white/80 hover:text-white">← Volver al catálogo</Link>
-          <h1 className="mt-2 font-display text-2xl font-extrabold">{tienda.nombre}</h1>
-          <p className="text-sm text-white/80">Tu pedido</p>
+      <header className="mx-auto max-w-lg px-4 pt-4">
+        <Link href={`/${tienda.slug}`} className="inline-flex h-10 items-center rounded-full bg-white px-4 text-sm font-semibold text-ink hover:bg-niebla">
+          ← Volver al catálogo
+        </Link>
+        <div className={`mt-3 rounded-[28px] p-6 text-white ${tienda.tema?.cabecera === "solido" ? "bg-mag" : "bg-gradient-to-br from-mag to-mag-oscuro"}`}>
+          <p className="text-sm font-medium text-white/75">{tienda.nombre}</p>
+          <h1 className="font-display text-4xl font-extrabold">Tu pedido</h1>
         </div>
       </header>
-      <main className="mx-auto max-w-lg px-4 py-6">
+      <main className="mx-auto max-w-lg px-4 pb-12 pt-3">
         {pedido ? (
           <div className="space-y-4">
             <EstadoDelPedido pedido={pedido} whatsapp={tienda.demo ? "" : tienda.whatsapp} />
             {pedido.estado === "nuevo" && <SubirComprobante pedido={pedido} slug={tienda.slug} whatsapp={tienda.demo ? "" : tienda.whatsapp} />}
           </div>
         ) : (
-          <div className="tarjeta space-y-2 text-center">
-            <p className="text-4xl" aria-hidden="true">🔎</p>
+          <div className="tarjeta space-y-2 p-7 text-center">
+            <span className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-niebla text-suave" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+            </span>
             <p className="font-semibold">No encontramos el pedido N.° {codigo.toUpperCase().slice(0, 10)}</p>
             <p className="text-sm text-suave">
               Revisa el código que aparece en tu mensaje de WhatsApp. Si acabas de enviar tu pedido, espera unos segundos y vuelve a abrir esta página.

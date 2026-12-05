@@ -19,18 +19,18 @@ type Props = {
 
 export default function ProductoImagen({ forma, color, foto, size = 72, fluido = false }: Props) {
   const clases = fluido
-    ? "h-[84px] w-[84px] sm:h-auto sm:w-full sm:aspect-[4/3]"
-    : "";
+    ? "aspect-square w-full rounded-2xl sm:aspect-[5/4] sm:rounded-[20px]"
+    : "rounded-xl";
   const estilo = fluido ? undefined : { width: size, height: size };
 
   if (foto) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={foto} alt="" loading="lazy" className={`shrink-0 rounded-xl bg-white object-cover ${clases}`} style={estilo} />
+      <img src={foto} alt="" loading="lazy" className={`shrink-0 bg-white object-cover ${clases}`} style={estilo} />
     );
   }
   return (
-    <div className={`grid shrink-0 place-items-center rounded-xl ${clases}`} style={{ ...estilo, background: `${color}1f` }}>
+    <div className={`grid shrink-0 place-items-center ${clases}`} style={{ ...estilo, background: `${color}1f` }}>
       <svg viewBox="0 0 40 40" width="60%" height="60%" aria-hidden="true">
         <path d={FORMAS[forma]} fill={color} />
       </svg>

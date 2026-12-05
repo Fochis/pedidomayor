@@ -56,8 +56,10 @@ export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: P
   return (
     <div className="space-y-4">
       {listo ? (
-        <section className="tarjeta space-y-3 text-center">
-          <p className="text-4xl" aria-hidden="true">✅</p>
+        <section className="tarjeta space-y-3 p-7 text-center">
+          <span className="mx-auto mb-1 grid h-12 w-12 place-items-center rounded-full bg-verde-claro text-verde" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
           <p className="font-display text-lg font-extrabold">¡Comprobante enviado!</p>
           <p className="text-sm text-suave">La tienda revisará tu pago y te confirmará por WhatsApp cuando prepare tu envío.</p>
           {aviso && (
@@ -65,8 +67,14 @@ export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: P
           )}
         </section>
       ) : !pedido.puede_subir ? (
-        <section className="tarjeta space-y-2 text-center">
-          <p className="text-4xl" aria-hidden="true">{pedido.tiene_comprobante ? "✅" : "ℹ️"}</p>
+        <section className="tarjeta space-y-2 p-7 text-center">
+          {pedido.tiene_comprobante ? (
+            <span className="mx-auto mb-1 grid h-12 w-12 place-items-center rounded-full bg-verde-claro text-verde" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </span>
+          ) : (
+            <span className="mx-auto mb-1 grid h-12 w-12 place-items-center rounded-full bg-niebla font-bold text-suave" aria-hidden="true">i</span>
+          )}
           <p className="font-semibold">
             {pedido.tiene_comprobante
                 ? "Ya recibimos tu comprobante."
@@ -75,23 +83,25 @@ export default function SubirComprobante({ pedido, slug, whatsapp }: { pedido: P
           <p className="text-sm text-suave">Si tienes alguna duda, escríbele a la tienda por WhatsApp.</p>
         </section>
       ) : (
-        <section className="tarjeta space-y-4">
+        <section className="tarjeta space-y-4 p-6">
           <div>
-            <h2 className="font-display text-lg font-extrabold">Sube la captura de tu pago</h2>
+            <h2 className="font-display text-xl font-extrabold">Sube la captura de tu pago</h2>
             <p className="text-sm text-suave">
               Después de pagar por {pedido.pago}, toma una captura de pantalla de la operación y súbela aquí. Solo la tienda la puede ver.
             </p>
           </div>
           {pedido.tiene_comprobante && (
-            <p className="rounded-xl bg-crema p-3 text-sm">Ya subiste un comprobante. Si te equivocaste de imagen, puedes subir otra.</p>
+            <p className="rounded-2xl bg-crema p-3.5 text-sm">Ya subiste un comprobante. Si te equivocaste de imagen, puedes subir otra.</p>
           )}
 
           {vista ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={vista} alt="Vista previa de tu comprobante" className="mx-auto max-h-96 rounded-xl border border-linea object-contain" />
+            <img src={vista} alt="Vista previa de tu comprobante" className="mx-auto max-h-96 rounded-2xl bg-niebla object-contain" />
           ) : (
-            <label className="grid cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-linea p-8 text-center hover:bg-crema">
-              <span className="text-4xl" aria-hidden="true">📷</span>
+            <label className="grid cursor-pointer place-items-center rounded-3xl border-2 border-dashed border-linea p-8 text-center transition-colors hover:border-ink has-[:focus-visible]:border-ink">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-niebla text-ink" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>
+              </span>
               <span className="mt-2 font-semibold">Elegir captura</span>
               <span className="text-xs text-suave">JPG o PNG</span>
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => elegir(e.target.files?.[0])} />

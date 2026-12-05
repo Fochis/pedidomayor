@@ -83,3 +83,8 @@ body {
   .aparece { animation: none; }
   html { scroll-behavior: auto; }
 }
+
+/* Hojas del catálogo (pedido, tallas): suben desde abajo en el celular */
+.hoja { animation: hoja 0.35s var(--ease-suave) both; }
+@keyframes hoja { from { transform: translateY(32px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hoja { animation: none; } }

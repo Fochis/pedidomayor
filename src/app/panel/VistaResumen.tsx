@@ -78,7 +78,7 @@ export default function VistaResumen({ tienda, pedidos, productos, miNombre }: P
           <p className="text-suave">Así va {tienda.nombre} en los últimos {DIAS} días.</p>
         </div>
         {nuevos.length > 0 && (
-          <Link href="/panel/pedidos" className="flex items-center gap-2 rounded-xl bg-corn px-4 py-3 font-semibold text-ink shadow-sm">
+          <Link href="/panel/pedidos" className="flex items-center gap-2 rounded-2xl bg-corn px-4 py-3 font-semibold text-ink">
             <span className="grid h-7 min-w-7 place-items-center rounded-full bg-ink px-2 text-sm text-white">{nuevos.length}</span>
             {nuevos.length === 1 ? "pedido nuevo por atender" : "pedidos nuevos por atender"} →
           </Link>
@@ -87,7 +87,7 @@ export default function VistaResumen({ tienda, pedidos, productos, miNombre }: P
 
       {/* Indicadores */}
       <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-        <div className="tarjeta col-span-2 bg-gradient-to-br from-mag to-mag-oscuro text-white sm:col-span-3 xl:col-span-1">
+        <div className="tarjeta col-span-2 bg-mag text-white sm:col-span-3 xl:col-span-1">
           <dt className="text-sm font-semibold text-white/80">Ventas confirmadas</dt>
           <dd className="mt-1 font-display text-3xl font-extrabold sm:text-4xl">{solesCorto(Math.round(total))}</dd>
           <dd className="mt-1 text-sm text-white/80">

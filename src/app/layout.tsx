@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Figtree } from "next/font/google";
+import { Geist } from "next/font/google";
 import "./globals.css";
 import RegistrarSW from "@/components/RegistrarSW";
 import VigilarErrores from "@/components/VigilarErrores";
 
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["800"] });
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
+const geist = Geist({ variable: "--font-geist", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "PedidoMayor",
@@ -20,7 +19,7 @@ export const viewport: Viewport = { themeColor: "#b0124f" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es">
-      <body className={`${archivo.variable} ${figtree.variable} antialiased`}>
+      <body className={`${geist.variable} antialiased`}>
         {children}
         <RegistrarSW />
         <VigilarErrores />

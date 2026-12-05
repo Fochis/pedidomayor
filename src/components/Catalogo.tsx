@@ -154,46 +154,44 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
     <div className="min-h-dvh bg-crema" style={variablesTema(tema)}>
       {tienda.demo && (
         <p className="bg-ink px-4 py-2 text-center text-sm text-white">
-          🧪 <b>Tienda de demostración.</b> Prueba todo con confianza: el pedido no se envía a ninguna tienda real.
+          <b>Tienda de demostración.</b> Prueba todo con confianza: el pedido no se envía a ninguna tienda real.
         </p>
       )}
       {/* Cabecera de la tienda */}
       <header className={`relative overflow-hidden text-white ${tema.cabecera === "degradado" ? "bg-gradient-to-br from-mag to-mag-oscuro" : "bg-mag"}`}>
-        <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full bg-white/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -bottom-28 right-40 h-56 w-56 rounded-full bg-corn/20" aria-hidden="true" />
-        <div className="contenedor relative py-6 sm:py-10">
+        <div className="contenedor relative py-7 sm:py-12">
           <div className="flex items-center gap-4">
             {tienda.logoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={fotoPorCdn(tienda.logoUrl)} alt="" className="h-14 w-14 shrink-0 rounded-2xl bg-white object-cover shadow-lg sm:h-16 sm:w-16" />
+              <img src={fotoPorCdn(tienda.logoUrl)} alt="" className="h-14 w-14 shrink-0 rounded-2xl bg-white object-cover sm:h-20 sm:w-20" />
             ) : (
-              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white font-display text-xl font-extrabold text-mag shadow-lg sm:h-16 sm:w-16 sm:text-2xl" aria-hidden="true">
+              <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white font-display text-xl font-extrabold text-mag sm:h-20 sm:w-20 sm:text-3xl" aria-hidden="true">
                 {iniciales(tienda.nombre)}
               </span>
             )}
             <div className="min-w-0">
-              <h1 className="font-display text-2xl font-extrabold leading-tight sm:text-4xl">{tienda.nombre}</h1>
-              <p className="text-sm text-white/85 sm:text-base">{tienda.descripcion}</p>
+              <h1 className="font-display text-3xl font-extrabold leading-[1.02] sm:text-5xl">{tienda.nombre}</h1>
+              <p className="mt-1 text-sm text-white/85 sm:text-lg">{tienda.descripcion}</p>
             </div>
           </div>
-          <ul className="mt-4 flex flex-wrap gap-2" aria-label="Beneficios de la tienda">
-            <li className="chip">🏷️ Precio por mayor automático</li>
-            <li className="chip">🚚 Envíos a todo el Perú</li>
-            <li className="chip">💳 {tienda.pagos.join(" · ")}</li>
-            {tienda.ciudad && <li className="chip">📍 {tienda.ciudad}</li>}
+          <ul className="mt-6 flex flex-wrap gap-2" aria-label="Beneficios de la tienda">
+            <li className="chip">Precio por mayor automático</li>
+            <li className="chip">Envíos a todo el Perú</li>
+            <li className="chip">{tienda.pagos.join(" · ")}</li>
+            {tienda.ciudad && <li className="chip">{tienda.ciudad}</li>}
             {locales > 0 ? (
               <li className="chip">
                 <a href="#ubicacion" className="underline-offset-2 hover:underline">
-                  {locales > 1 ? `🏬 ${locales} tiendas físicas · ver ubicaciones` : "🏬 Tienda física · ver ubicación"}
+                  {locales > 1 ? `${locales} tiendas físicas · ver ubicaciones` : "Tienda física · ver ubicación"}
                 </a>
               </li>
             ) : (
-              <li className="chip">🛒 Tienda virtual</li>
+              <li className="chip">Tienda virtual</li>
             )}
             <ChipAbierto tienda={tienda} />
           </ul>
           <div className="relative mt-5 max-w-2xl">
-            <svg className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-suave" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+            <svg className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-suave" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
               <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
             </svg>
             <input
@@ -202,7 +200,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar producto"
               aria-label="Buscar producto"
-              className="h-12 w-full rounded-xl bg-white pl-10 pr-3 text-base text-ink shadow-sm outline-none focus-visible:ring-4 focus-visible:ring-corn"
+              className="h-13 w-full rounded-full bg-white pl-11 pr-4 text-base text-ink outline-none focus-visible:ring-4 focus-visible:ring-corn"
             />
           </div>
         </div>
@@ -210,13 +208,12 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
 
       {ultimo && !tienda.demo && (
         <div className="contenedor pt-4">
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-verde/30 bg-white p-3 shadow-sm sm:p-4">
-            <span className="text-2xl" aria-hidden="true">🧾</span>
+          <div className="flex flex-wrap items-center gap-3 rounded-3xl bg-white p-3 pl-5 sm:p-4 sm:pl-6">
             <p className="min-w-0 flex-1 text-sm">
               <b>Pedido N.° {ultimo}.</b> Mira en qué va tu pedido y, cuando pagues, sube la captura de tu pago.
             </p>
             <Link href={`/${tienda.slug}/pago/${ultimo}`} className="btn-principal h-10 px-4 text-sm">Ver mi pedido</Link>
-            <button onClick={olvidarUltimo} className="h-10 rounded-xl px-2 text-suave hover:bg-crema" aria-label="Ocultar aviso">✕</button>
+            <button onClick={olvidarUltimo} className="grid h-10 w-10 place-items-center rounded-full text-suave hover:bg-niebla" aria-label="Ocultar aviso">✕</button>
           </div>
         </div>
       )}
@@ -224,14 +221,14 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
       <div className="contenedor lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-8 2xl:gap-10">
         <div className="min-w-0">
           {/* Categorías */}
-          <nav className="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-crema/95 px-4 py-3 backdrop-blur [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Categorías">
+          <nav className="sticky top-0 z-10 -mx-4 flex gap-2 overflow-x-auto bg-crema px-4 py-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden" aria-label="Categorías">
             {categorias.map((c) => (
               <button
                 key={c}
                 onClick={() => setCategoria(c)}
                 aria-pressed={c === categoria}
-                className={`h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                  c === categoria ? "border-ink bg-ink text-white" : "border-linea bg-white text-suave hover:border-ink/40"
+                className={`h-10 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${
+                  c === categoria ? "bg-ink text-white" : "bg-white text-ink hover:bg-niebla"
                 }`}
               >
                 {c}
@@ -263,7 +260,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
               return (
                 <article
                   key={p.id}
-                  className={`flex gap-3 rounded-2xl bg-white p-3 shadow-sm ring-2 transition sm:flex-col sm:p-4 ${cant > 0 ? "ring-mag/40" : "ring-transparent"} ${agotado ? "opacity-60" : ""}`}
+                  className={`flex gap-3 rounded-3xl bg-white p-3 ring-2 transition sm:flex-col sm:p-4 ${cant > 0 ? "ring-mag" : "ring-transparent"} ${agotado ? "opacity-60" : ""}`}
                 >
                   <div className={`relative ${agotado ? "grayscale" : ""}`}>
                     <ProductoImagen forma={p.forma} color={p.color} foto={p.fotoUrl} fluido />
@@ -271,20 +268,20 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                       <span className="absolute inset-x-0 bottom-2 mx-auto w-fit rounded-full bg-ink px-3 py-1 text-xs font-bold text-white">Agotado</span>
                     )}
                     {descuento > 0 && (
-                      <span className="absolute -left-1 -top-1 rounded-full bg-corn px-2 py-0.5 text-xs font-extrabold text-ink shadow sm:left-2 sm:top-2">
+                      <span className="absolute -left-1 -top-1 rounded-full bg-corn px-2.5 py-1 text-xs font-bold text-ink sm:left-3 sm:top-3">
                         {escalas.length > 1 ? "hasta " : ""}−{descuento}%
                       </span>
                     )}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-suave">{p.categoria}</p>
-                    <h2 className="font-semibold leading-tight sm:text-lg">{p.nombre}</h2>
+                    <p className="text-xs text-suave sm:mt-1 sm:text-sm">{p.categoria}</p>
+                    <h2 className="font-semibold leading-snug sm:text-lg">{p.nombre}</h2>
                     <dl className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                      <div className="rounded-lg bg-crema px-2 py-1.5">
+                      <div className="rounded-2xl bg-crema px-3 py-2">
                         <dt className="text-xs text-suave">Por menor</dt>
                         <dd className="font-bold">{soles(p.precioMenor)}</dd>
                       </div>
-                      <div className="rounded-lg bg-verde-claro px-2 py-1.5">
+                      <div className="rounded-2xl bg-verde-claro px-3 py-2">
                         <dt className="text-xs text-verde">Desde {p.minimoMayor} u.</dt>
                         <dd className="font-bold text-verde">{soles(p.precioMayor)}</dd>
                       </div>
@@ -316,7 +313,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                     )}
                     {conVariantes ? (
                       <div className="mt-3 sm:mt-auto sm:pt-3">
-                        <button onClick={() => setEligiendo(p.id)} disabled={agotado} className={`h-11 w-full rounded-xl px-4 text-sm font-bold ${cant > 0 ? "border-2 border-mag bg-white text-mag-oscuro" : "bg-mag text-white"} disabled:opacity-50`}>
+                        <button onClick={() => setEligiendo(p.id)} disabled={agotado} className={`h-11 w-full rounded-full px-4 text-sm font-semibold transition active:scale-[0.98] ${cant > 0 ? "bg-niebla text-ink hover:bg-linea" : "bg-mag text-white hover:bg-mag-oscuro"} disabled:opacity-50`}>
                           {cant > 0 ? `Cambiar tallas y colores (${cant})` : "Elegir talla y color"}
                         </button>
                       </div>
@@ -329,7 +326,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
                         value={cant}
                         onChange={(e) => fijar(p.id, e.target.value)}
                         aria-label={`Cantidad de ${p.nombre}`}
-                        className="h-9 w-14 rounded-lg border border-linea text-center text-base font-bold"
+                        className="h-10 w-14 rounded-full bg-niebla text-center text-base font-bold tabular-nums"
                       />
                       <button onClick={() => cambiar(p.id, 1)} aria-label={`Agregar un ${p.nombre}`} className="btn-cant" disabled={agotado}>+</button>
                       <button onClick={() => cambiar(p.id, 12)} className="btn-cant px-3 text-sm text-mag-oscuro" disabled={agotado}>+1 docena</button>
@@ -344,7 +341,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
 
         {/* Pedido al costado (solo en pantallas grandes) */}
         <aside className="hidden lg:block" aria-label="Tu pedido">
-          <div className="sticky top-4 mt-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl bg-white p-5 shadow-sm">
+          <div className="sticky top-4 mt-4 max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-[28px] bg-white p-6">
             {resumen}
           </div>
         </aside>
@@ -364,7 +361,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
         <InfoTienda tienda={tienda} />
       </div>
 
-      <footer className="border-t border-linea py-6 text-center text-xs text-suave">
+      <footer className="py-10 text-center text-xs text-suave">
         {!tienda.demo && (
           <div className="mb-3 text-sm">
             <InstalarApp variante="enlace" nombre={tienda.nombre} />
@@ -375,7 +372,7 @@ export default function Catalogo({ tienda }: { tienda: Tienda }) {
 
       {/* Barra del total (celular y tablet) */}
       <div className="fixed inset-x-0 bottom-0 z-20 lg:hidden">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 border-t border-linea bg-white px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_rgba(29,17,22,0.08)] sm:mb-4 sm:rounded-2xl sm:border">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 bg-white px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))] shadow-[0_-1px_0_rgba(20,17,20,0.08)] sm:mb-4 sm:rounded-full sm:pl-6 sm:shadow-[0_8px_30px_rgba(20,17,20,0.12)]">
           <div>
             <div className="font-display text-xl font-extrabold">{soles(total)}</div>
             <div className={`text-xs font-semibold ${ahorro > 0 ? "text-verde" : "text-suave"}`}>

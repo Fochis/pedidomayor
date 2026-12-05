@@ -1,60 +1,85 @@
 @import "tailwindcss";
 
-/* Colores de la marca PedidoMayor (los mismos del logo y la página) */
+/* Colores de la marca PedidoMayor. Diseño 2026: fondo neutro, tinta casi negra, un solo color de acción. */
 @theme {
   --color-mag: #b0124f;
   --color-mag-oscuro: #8e0d3f;
   --color-corn: #f6b927;
   --color-corn-claro: #fff1c9;
   --color-cafe: #6b4a00;
-  --color-ink: #1d1116;
-  --color-suave: #5d4650;
-  --color-linea: #e6d6cf;
-  --color-crema: #fbf7f2;
+  --color-ink: #141114;
+  --color-suave: #5c565b;
+  --color-linea: #e2dfdb;
+  --color-crema: #f4f3f0;
+  --color-niebla: #eae8e4;
   --color-verde: #0b5c38;
   --color-verde-claro: #d9f3e4;
   --color-wa: #128c4b;
-  --font-sans: var(--font-figtree), system-ui, sans-serif;
-  --font-display: var(--font-archivo), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-display: var(--font-geist), system-ui, sans-serif;
+  --ease-suave: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html { background: var(--color-crema); scroll-behavior: smooth; }
-body { color: var(--color-ink); font-family: var(--font-sans); -webkit-tap-highlight-color: transparent; }
+body {
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-tap-highlight-color: transparent;
+}
+::selection { background: var(--color-ink); color: #fff; }
 
 @layer components {
   .contenedor {
     @apply mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-10 2xl:px-14;
   }
+  /* Títulos: letra apretada, como las marcas actuales */
+  .font-display { letter-spacing: -0.035em; }
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white;
+    @apply inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium text-white;
   }
   .btn-cant {
-    @apply grid h-9 min-w-9 place-items-center rounded-lg border border-linea bg-white font-bold text-ink active:bg-crema disabled:opacity-40;
+    @apply grid h-10 min-w-10 place-items-center rounded-full bg-niebla font-bold text-ink transition-colors hover:bg-linea active:scale-95 disabled:opacity-40;
   }
   .btn-principal {
-    @apply h-12 rounded-xl bg-mag px-5 font-semibold text-white disabled:opacity-40;
+    @apply inline-flex h-12 items-center justify-center rounded-full bg-mag px-6 font-semibold text-white transition duration-200 hover:bg-mag-oscuro active:scale-[0.98] disabled:opacity-40 disabled:active:scale-100;
   }
   .btn-whatsapp {
-    @apply flex h-13 w-full items-center justify-center rounded-xl bg-wa text-base font-semibold text-white;
+    @apply flex h-13 w-full items-center justify-center rounded-full bg-wa text-base font-semibold text-white transition hover:brightness-110 active:scale-[0.98];
   }
   .campo {
-    @apply grid gap-1 text-sm font-semibold text-suave;
+    @apply grid gap-1.5 text-sm font-medium text-suave;
   }
   .campo input:not([type="radio"]):not([type="checkbox"]):not([type="file"]),
   .campo select {
-    @apply h-11 w-full rounded-xl border border-linea bg-white px-3 text-base font-normal text-ink;
+    @apply h-12 w-full rounded-2xl border border-linea bg-white px-4 text-base font-normal text-ink transition-colors hover:border-suave/50 focus:border-ink focus:outline-none;
+  }
+  .campo textarea {
+    @apply rounded-2xl border border-linea bg-white px-4 py-3 text-base font-normal text-ink focus:border-ink focus:outline-none;
   }
   .btn-secundario {
-    @apply h-11 rounded-xl border border-linea bg-white px-4 font-semibold text-ink active:bg-crema disabled:opacity-40;
+    @apply inline-flex h-11 items-center justify-center rounded-full bg-niebla px-5 font-semibold text-ink transition hover:bg-linea active:scale-[0.98] disabled:opacity-40;
   }
   .tarjeta {
-    @apply rounded-2xl bg-white p-4 shadow-sm;
+    @apply rounded-3xl bg-white p-5;
   }
   .aviso-error {
-    @apply rounded-xl bg-mag/10 p-3 text-sm font-semibold text-mag-oscuro;
+    @apply rounded-2xl bg-mag/10 p-3.5 text-sm font-semibold text-mag-oscuro;
   }
   .aviso-ok {
-    @apply rounded-xl bg-verde-claro p-3 text-sm font-semibold text-verde;
+    @apply rounded-2xl bg-verde-claro p-3.5 text-sm font-semibold text-verde;
   }
   button, a, input, select, textarea, summary { @apply focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-corn; }
+
+  /* Entrada suave al cargar (sin movimiento si la persona lo pide) */
+  .aparece { animation: aparece 0.7s var(--ease-suave) both; }
+  .aparece-1 { animation-delay: 80ms; }
+  .aparece-2 { animation-delay: 160ms; }
+  .aparece-3 { animation-delay: 240ms; }
+}
+
+@keyframes aparece { from { opacity: 0; transform: translateY(20px); } }
+@media (prefers-reduced-motion: reduce) {
+  .aparece { animation: none; }
+  html { scroll-behavior: auto; }
 }

@@ -211,6 +211,12 @@
 - El catálogo dice **Ver mi pedido** y el mensaje de WhatsApp del panel lleva el enlace en todos los estados menos cancelado.
 - `supabase/pruebas.sql`: 3 comprobaciones nuevas. `pruebas/seguimiento.test.ts`: 4 pruebas.
 
+## Diseño 2026
+- Letra nueva (Geist) en toda la app, títulos grandes y apretados, botones redondos, tarjetas planas sin sombra, fondo neutro.
+- Página de inicio rehecha: calculadora para probar el precio por mayor y ver cómo llega el pedido a WhatsApp, secciones sin emojis ni círculos decorativos.
+- Catálogo: cabecera sin adornos, buscador y categorías redondeados, tarjetas de producto planas.
+- Panel: menú lateral y cabecera en negro (antes degradado).
+
 ## Pendientes
 - [x] Borrar los pedidos de ejemplo antes del uso real.
 - [x] Activar *Confirm email* con Brevo (ver DESPLIEGUE.md §7).

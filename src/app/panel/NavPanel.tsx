@@ -56,7 +56,7 @@ export function MenuLateral({ nuevos, slug, rol = "dueno" }: { nuevos: number; s
             key={s.href}
             href={s.href}
             aria-current={on ? "page" : undefined}
-            className={`flex h-11 items-center gap-3 rounded-xl px-3 font-semibold transition ${on ? "bg-white text-mag shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
+            className={`flex h-11 items-center gap-3 rounded-full px-4 font-medium transition ${on ? "bg-white text-ink" : "text-white/80 hover:bg-white/10 hover:text-white"}`}
           >
             <Icono nombre={s.icono} />
             <span className="flex-1">{s.texto}</span>
@@ -66,7 +66,7 @@ export function MenuLateral({ nuevos, slug, rol = "dueno" }: { nuevos: number; s
           </Link>
         );
       })}
-      <a href={`/${slug}`} target="_blank" rel="noreferrer" className="mt-4 flex h-11 items-center gap-3 rounded-xl px-3 font-semibold text-white/80 hover:bg-white/10 hover:text-white">
+      <a href={`/${slug}`} target="_blank" rel="noreferrer" className="mt-4 flex h-11 items-center gap-3 rounded-full px-4 font-medium text-white/80 hover:bg-white/10 hover:text-white">
         <Icono nombre="catalogo" />
         Ver mi catálogo
       </a>

@@ -187,7 +187,7 @@ begin
   if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- un dueño lee los cobros'; end if;
   begin perform count(*) from public.historial_admin; e := 'leyó'; exception when others then e := 'bloqueado'; end;
   if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- un dueño lee el historial'; end if;
-  begin perform public.admin_agregar_cobro(t, 10, 'Yape', current_date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+  begin perform public.admin_agregar_cobro(t, 10, 'Yape', (now() at time zone 'America/Lima')::date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
   if e = 'bloqueado' then ok := ok + 1; else fallas := fallas || E'\n- un dueño anota cobros'; end if;
   execute 'reset role';
   select usuario into a from public.admins limit 1;
@@ -195,8 +195,8 @@ begin
   else
     perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated', 'aal', 'aal2')::text, true);
     execute 'set local role authenticated';
-    perform public.admin_agregar_cobro(t, 30, 'Yape', current_date, 'PRUEBA');
-    begin perform public.admin_agregar_cobro(t, -5, 'Yape', current_date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
+    perform public.admin_agregar_cobro(t, 30, 'Yape', (now() at time zone 'America/Lima')::date, 'PRUEBA');
+    begin perform public.admin_agregar_cobro(t, -5, 'Yape', (now() at time zone 'America/Lima')::date, null); e := 'pasó'; exception when others then e := 'bloqueado'; end;
     if e = 'bloqueado' and exists (select 1 from public.admin_cobros() where nota = 'PRUEBA' and monto = 30) then ok := ok + 1;
     else fallas := fallas || E'\n- cobros del administrador'; end if;
     perform public.admin_cambiar_plan(t, 'pro', now() + interval '1 month');
